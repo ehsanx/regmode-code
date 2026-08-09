@@ -1,0 +1,12 @@
+# downloaded cohort (not redistributed) and per-task simulation artifacts
+data/
+output/sim/
+output/logs/
+*.rds
+
+# R / OS cruft
+.Rhistory
+.RData
+.Rproj.user/
+*.err
+*.out

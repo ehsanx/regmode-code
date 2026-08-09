@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this reproduction code, please cite the accompanying paper below."
+type: software
+title: "regmode-code: reproduction code for the regular-plasmode benchmark study"
+license: MIT
+repository-code: "https://github.com/ehsanx/regmode-code"
+authors:
+  - family-names: Karim
+    given-names: "M. E."
+    orcid: "https://orcid.org/0000-0002-0346-2871"
+preferred-citation:
+  type: article
+  title: "A Plasmode Benchmark Can Refute but Cannot Certify: Projection and Regularity in Causal-Inference Simulation"
+  authors:
+    - family-names: Karim
+      given-names: "M. E."
+      orcid: "https://orcid.org/0000-0002-0346-2871"
