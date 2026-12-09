@@ -1,0 +1,5 @@
+# Keep the files of this directory byte-identical in every checkout, whatever core.autocrlf says.
+* text=auto eol=lf
+*.gz binary
+*.rds binary
+*.pdf binary

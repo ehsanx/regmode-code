@@ -1,0 +1,3 @@
+"cell_id","mech","dataset","seed_data","rows","distinct_source_patients","source_patients_not_drawn","rows_whose_patient_drawn_more_than_once","max_copies_of_one_patient","patients_with_copies_in_both_arms","treated_rows","deaths","risk_treated","risk_control","unadjusted_rd","truth"
+"c01","ST",1,101000001,5735,3629,2106,3620,6,0,"2221",2822,"0.58577217469608289","0.43284006829823563","0.15293210639784727","0.13046340616482865"
+"c05","GT",1,501000001,5735,3634,2101,3607,6,617,"2243",2850,"0.56576014266607222","0.45274914089347079","0.11301100177260143","0.13046340616482865"
