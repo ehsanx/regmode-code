@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Every number quoted in the manuscript and appendix text, as a LaTeX macro.
+# Every result quoted in the manuscript and appendix text, as a LaTeX macro.
 #   numbers.tex : \newcommand lines read by both documents
 #   numbers.csv : macro, value, source file, selector  (the claim -> data product map for text numbers)
 # Inputs: products of scripts 03, 04, 07, 08, 09 in --out, and the saved records and design

@@ -1,12 +1,15 @@
 # `revision/` — reproduction code for the coverage revision
 
-This directory rebuilds every table, figure and number in the main text and the appendix of
+This directory rebuilds every table of results, every figure and every result quoted in the main
+text and the appendix of
 
 > M. E. Karim. *How treatment assignment in a plasmode benchmark changes confidence-interval
 > coverage and estimator rankings.* (author-review edition; not submitted)
 
-from files that are shipped here. It adds nothing to, and changes nothing in, the study engine
-(`engine/`) that produced the archived simulations.
+from files that are shipped here. Design constants (the floors, the analyst's bounds, the numbers
+of datasets requested) and the tables that define the estimators, the experiments and the
+performance measures are typed in the LaTeX sources of the paper. This directory adds nothing to,
+and changes nothing in, the study engine (`engine/`) that produced the archived simulations.
 
 There are three separate paths. Only the first is needed to reproduce the paper.
 

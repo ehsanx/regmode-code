@@ -1,6 +1,7 @@
 #!/usr/bin/env Rscript
-# One command: rebuild every table, figure and number of the paper and its appendix from the
-# shipped inputs. Needs base R only; no cohort file, no archived chunk files, no network.
+# One command: rebuild every table of results, every figure and every quoted result of the paper
+# and its appendix from the shipped inputs. Needs base R only; no cohort file, no archived chunk
+# files, no network.
 #
 #   Rscript revision/build_all.R [--in revision/inputs] [--out revision/generated]
 #
@@ -26,7 +27,7 @@ steps <- c("02_verify_summaries.R",     # the shipped records reproduce the publ
            "07_performance_all.R",      # every estimator in every cell; failures
            "08_clipping.R",             # propensity floor
            "09_support.R",              # identification and covariate resolution; repeated patients
-           "10_numbers.R",              # every number in the text
+           "10_numbers.R",              # every result quoted in the text
            "11_manifest.R")             # hashes, software, code revision
 qt <- function(x) shQuote(x, type = if (.Platform$OS.type == "windows") "cmd" else "sh")
 rscript <- file.path(R.home("bin"), if (.Platform$OS.type == "windows") "Rscript.exe" else "Rscript")
