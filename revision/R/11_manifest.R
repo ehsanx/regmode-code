@@ -86,9 +86,9 @@ write_csv_plain(info, file.path(opt$out, "build_info.csv"))
 
 tt <- function(s) gsub("_", "\\_", s, fixed = TRUE)
 write_macros(c(
-  codeRevision = if (have_git) substr(rev_full, 1L, 10L) else "unknown",
+  codeRevision = substr(revision_id, 1L, 10L),
   codeBranch = tt(if (length(branch) == 1L) branch else "unknown"),
-  codeDirtyNote = if (!have_git) " (the build directory was not a git checkout)" else if (length(dirty))
+  codeDirtyNote = if (!have_git && exported) " (exported source archive)" else if (!have_git) " (the build directory was not a git checkout)" else if (length(dirty))
     ", with uncommitted changes in the working tree (a development build)" else "",
   buildR = paste(R.version$major, R.version$minor, sep = "."),
   nManifestInputs = nrow(inputs), nManifestCode = n_code, nManifestPublished = n_pub,
@@ -99,4 +99,4 @@ write_macros(c(
 man <- rbind(inputs, code, outputs, listing(out_dir, "output", keep = function(f) f %in% own[2:3]))
 write_csv_plain(man, file.path(opt$out, "MANIFEST.csv"))
 cat(sprintf("manifest: %d input, %d code and published-summary, %d output files; code revision %s (%s)\n", nrow(inputs), nrow(code),
-            nrow(outputs) + 2L, if (have_git) substr(rev_full, 1L, 10L) else "unknown", state))
+            nrow(outputs) + 2L, substr(revision_id, 1L, 10L), state))
