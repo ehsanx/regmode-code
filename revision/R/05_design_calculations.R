@@ -85,6 +85,12 @@ coh <- data.frame(
             stats::cor(ps, g0$Z[, "meanbp1"]), mean(g0$Z[ps < 0.05, "meanbp1"]),
             ncol(g0$Z) + 1L, qr(cbind(1, g0$Z))$rank),
   stringsAsFactors = FALSE)
+nonlinear <- gen_for("wrong")
+index <- seq_len(n)
+coh <- rbind(coh, data.frame(
+  quantity = c("outcome_design_rank", "nonlinear_negative_effect"),
+  value = c(qr(cbind(1, A, g0$Z))$rank,
+            sum(nonlinear$lp(1, index) < nonlinear$lp(0, index)))))
 write_csv_plain(coh, file.path(opt$out, "design_cohort.csv"))
 
 br <- seq(0, 1, by = 0.02)

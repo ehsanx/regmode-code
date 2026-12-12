@@ -82,10 +82,23 @@ for (id in CELL_ORDER) {
     cov_at <- function(x) mean(lo <= x & x <= hi)
     at_lo <- vapply(lo, cov_at, 0); j <- which.max(at_lo)
     seg_hi <- min(hi[lo <= lo[j] & lo[j] <= hi])
+    # Post hoc family: two out-of-fold methods in the sampled, full-resolution cell.
+    # At any fixed x its binomial count is bounded by the scan maximum. Applying
+    # a monotone upper limit to the maximum is conservative for the supremum.
+    peak <- sum(lo <= lo[j] & lo[j] <= hi)
+    upper <- NA_real_
+    if (id == "cf_ST_fine" && k %in% c("tmle_cf", "aipw_cf")) {
+      stopifnot(all(ok), !anyDuplicated(r$seed_data))
+      upper <- if (peak == length(lo)) 1 else qbeta(0.975, peak + 1, length(lo) - peak)
+      stopifnot(upper >= at_lo[j],
+                abs(upper - binom.test(peak, length(lo), alternative = "less",
+                                      conf.level = 0.975)$conf.int[2]) < 1e-12)
+    }
     ratio <- sqrt(mean(s[ok]^2)) / sd(e[ok])
     summ_rows[[length(summ_rows) + 1L]] <- data.frame(
       cell_id = id, key = k, n = sum(ok), truth = truth, coverage_at_truth = cov_at(truth),
-      max_coverage = at_lo[j], argmax_from = lo[j], argmax_to = seg_hi,
+      max_count = peak, max_coverage = at_lo[j], simultaneous_upper = upper,
+      argmax_from = lo[j], argmax_to = seg_hi,
       argmax_mid_minus_truth = (lo[j] + seg_hi) / 2 - truth,
       mean_length = mean(hi - lo), max_length = max(hi - lo),
       share_longer_than_0p05 = mean(hi - lo >= 0.05),

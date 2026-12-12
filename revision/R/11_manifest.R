@@ -25,21 +25,6 @@ source(file.path(Sys.getenv("REVISION_DIR", "revision"), "R", "00_common.R"))
 opt <- parse_args(list(`in` = file.path(revision_dir(), "inputs"), out = file.path(revision_dir(), "generated")))
 root <- dirname(revision_dir())
 
-sha <- function(p) {
-  if (exists("sha256sum", envir = asNamespace("tools"), inherits = FALSE))
-    return(unname(get("sha256sum", envir = asNamespace("tools"))(p)))
-  sha256_file(p)
-}
-content_hash <- function(p) {                       # c(bytes, sha256, content) of one file
-  size <- file.size(p); raw <- readBin(p, "raw", n = size)
-  if (any(raw[seq_len(min(size, 8000))] == as.raw(0L)))
-    return(c(bytes = format(size, scientific = FALSE), sha256 = sha(p), content = "binary"))
-  cr <- which(raw == as.raw(13L)); cr <- cr[cr < length(raw)]
-  cr <- cr[raw[cr + 1L] == as.raw(10L)]              # CR that is followed by LF
-  if (!length(cr)) return(c(bytes = format(size, scientific = FALSE), sha256 = sha(p), content = "text"))
-  tmp <- tempfile("lf"); on.exit(unlink(tmp)); writeBin(raw[-cr], tmp)
-  c(bytes = format(length(raw) - length(cr), scientific = FALSE), sha256 = sha(tmp), content = "text")
-}
 listing <- function(dir, role, prefix = "", keep = function(f) rep(TRUE, length(f))) {
   if (!dir.exists(dir)) return(NULL)
   f <- list.files(dir, recursive = TRUE, all.files = FALSE, no.. = TRUE)

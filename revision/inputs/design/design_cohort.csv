@@ -24,3 +24,5 @@
 "mean_std_meanbp1_fitted_propensity_below_005","0.88262362485944046"
 "propensity_design_columns","66"
 "propensity_design_rank","66"
+"outcome_design_rank","67"
+"nonlinear_negative_effect","2488"

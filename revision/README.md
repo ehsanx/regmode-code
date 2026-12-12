@@ -29,7 +29,7 @@ Rscript revision/build_all.R                       # inputs: revision/inputs, pr
 Rscript revision/build_all.R --in revision/inputs --out /some/new/empty/dir
 ```
 
-Base R is enough (tested with R 4.5.1); no package is installed or loaded, the cohort is not
+Base R 4.5.1 with `tools::sha256sum` is sufficient. Earlier versions without that function need `digest` or the `sha256sum` executable; no package is installed or loaded, the cohort is not
 needed, and nothing is downloaded. The build takes less than two minutes. It runs, in this order,
 
 | Script | Products |
@@ -130,3 +130,23 @@ script will not report performance from it.
 - Two kinds of propensity bound are kept apart in every file: the *floor* of the
   generated-treatment design (`delta`, `floor`) and the *bounds applied by an estimator* to its
   estimated propensity (`analyst`, `gbound`).
+
+## Interpreting and checking the new diagnostics
+
+The two full-resolution, sampled-treatment out-of-fold rows of `coverage_curve_summary.csv`
+give the largest overlap count of the closed intervals and simultaneous upper limits for the
+two population maxima. Script 03 scans all lower endpoints. It uses a one-sided tail probability
+of 0.025 per method and checks the beta quantile against binomial inversion. The plotting grid
+is only for drawing the curves. Script 04 gives the paired logistic minus super learner TMLE
+contrast in the two nonlinear cells (c02 and c10). The common summary code uses dataset-level
+linearization for SD and RMS SE / SD, retaining within-dataset covariance.
+
+To check the study-size IPW denominators with the cohort and study dependencies installed, run
+
+```sh
+Rscript revision/R/05c_verify_ipw_failures.R --cohort data/rhc.rds
+```
+
+The check replays the bootstrap indices for every attempted seed, refits the propensity on
+resamples with a constant binary column and verifies that those failures exhaust the missing
+counts in each cell. It does not regenerate the successful IPW estimates.

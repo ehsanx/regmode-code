@@ -66,6 +66,11 @@ def("nCohort", big(coh_get("n")), "design/design_cohort.csv", "n")
 def("nCovariates", coh_get("n_covariates"), "design/design_cohort.csv", "n_covariates")
 def("nColumns", coh_get("n_design_columns"), "design/design_cohort.csv", "n_design_columns")
 stopifnot(coh_get("n_distinct_covariate_profiles") == coh_get("n"))
+stopifnot(coh_get("outcome_design_rank") == 2 + coh_get("n_design_columns"))
+def("outcomeRank", coh_get("outcome_design_rank"), "design/design_cohort.csv", "outcome_design_rank")
+def("negativeEffectN", big(coh_get("nonlinear_negative_effect")), "design/design_cohort.csv", "nonlinear_negative_effect")
+def("negativeEffectPct", pp(coh_get("nonlinear_negative_effect") / coh_get("n"), 1),
+    "design/design_cohort.csv", "nonlinear_negative_effect / n")
 def("nTreated", big(coh_get("n_treated")), "design/design_cohort.csv", "n_treated")
 def("pctTreated", f(100 * coh_get("treated_fraction"), 1), "design/design_cohort.csv", "treated_fraction")
 def("nDeaths", big(coh_get("n_source_outcome_events")), "design/design_cohort.csv", "n_source_outcome_events")
@@ -218,6 +223,13 @@ for (k in list(c("tmle_cf", "TmleOof"), c("aipw_cf", "AipwOof"), c("tmle_sl", "T
       paste("cf_ST_fine", k[1], "normal_coverage_zero_bias"))
   def(paste0("meanLenSt", k[2]), f(cv_get("cf_ST_fine", k[1], "mean_length"), 3), CS, paste("cf_ST_fine", k[1], "mean_length"))
 }
+for (key in c("tmle_cf", "aipw_cf")) {
+  method <- if (key == "tmle_cf") "Tmle" else "Aipw"
+  def(paste0("peakCount", method), cv_get("cf_ST_fine", key, "max_count"),
+      CS, paste("cf_ST_fine", key, "max_count"))
+  def(paste0("peakUpper", method), pp(cv_get("cf_ST_fine", key, "simultaneous_upper"), 1),
+      CS, paste("cf_ST_fine", key, "simultaneous_upper"))
+}
 def("curveMaxGtTmleOof", pp(cv_get("cf_GT05_fine", "tmle_cf", "max_coverage"), 1), CS, "cf_GT05_fine tmle_cf max_coverage")
 def("curveMaxGtAipwOof", pp(cv_get("cf_GT05_fine", "aipw_cf", "max_coverage"), 1), CS, "cf_GT05_fine aipw_cf max_coverage")
 # Corollary 1 with M = 20 when a longer interval has probability eps: (1 + 20 eps) / 21, with eps the
@@ -254,6 +266,15 @@ for (z in list(c("c13", "EtaHalfAdd"), c("c14", "EtaHalfNonlin"), c("c15", "EtaH
   def(paste0("pair", z[2], "Mcse"), pp(pr$mcse), "records_main.csv.gz", paste(z[1], "paired RMSE MCSE"))
 }
 stopifnot(d2p_get("c05", "diff") < 0, d2p_get("c10", "diff") > 0, d2p_get("c01", "diff") < 0, d2p_get("c02", "diff") > 0)
+for (id in c("c02", "c10")) {
+  row <- D2p[D2p$cell_id == id & D2p$a == "tmle_glm" & D2p$b == "tmle_sl", ]
+  stopifnot(nrow(row) == 1L)
+  prefix <- if (id == "c02") "pairTmleSt" else "pairTmleGt"
+  source_label <- paste(id, "tmle_glm minus tmle_sl")
+  def(prefix, spp(row$diff, 3), "display2_paired_rmse.csv", paste(source_label, "diff"))
+  def(paste0(prefix, "Mcse"), pp(row$mcse, 3), "display2_paired_rmse.csv", paste(source_label, "mcse"))
+  def(paste0(prefix, "N"), big(row$n), "display2_paired_rmse.csv", paste(source_label, "n"))
+}
 def("limGcompGtNonlin", spp(lim_get("c10", "gcomp", "limit_bias")), "limits_vs_saved.csv", "c10 gcomp limit_bias")
 def("simGcompGtNonlin", spp(lim_get("c10", "gcomp", "saved_bias")), "limits_vs_saved.csv", "c10 gcomp saved_bias")
 def("limUnadjGtAdd", spp(lim_get("c05", "unadj", "limit_bias")), "limits_vs_saved.csv", "c05 unadj limit_bias")
@@ -456,6 +477,9 @@ def("pkgShiftAddMax", f(ceiling(1000 * 100 * max(abs(PKG$truth_package_conventio
 IC <- rd(opt$out, "ipw_check_comparison.csv"); ICF <- "ipw_check_comparison.csv"
 stopifnot(nrow(IC) == 10L, length(unique(IC$large_m_rows)) == 1L, length(unique(IC$large_m_datasets)) == 1L)
 ic <- function(oc, fl, field) one(IC[[field]][IC$outcome == oc & abs(IC$floor - fl) < 1e-9], paste(oc, fl, field))
+def("ipwAttempted", big(sum(IC$new_attempted)), ICF, "sum new_attempted")
+def("ipwReturned", big(sum(IC$new_n)), ICF, "sum new_n")
+def("ipwMissing", sum(IC$new_attempted - IC$new_n), ICF, "sum new_attempted minus new_n")
 def("ipwCheckJ", big(max(IC$new_n)), ICF, "largest new_n (datasets with an estimate in a cell)")
 def("ipwCheckJMin", big(min(IC$new_n)), ICF, "smallest new_n (datasets with an estimate in a cell)")
 stopifnot(length(unique(IC$new_attempted)) == 1L, all(IC$new_n <= IC$new_attempted))

@@ -44,7 +44,7 @@ cmp_one <- function(records_file, canonical_file, label) {
     max(c(0, abs(a - b)), na.rm = TRUE)
   })
   data.frame(summary = label, canonical_file = canonical_file,
-             canonical_sha256 = sha256_file(file.path(opt$canonical, canonical_file)),
+             canonical_sha256 = unname(content_hash(file.path(opt$canonical, canonical_file))["sha256"]),
              rows_canonical = nrow(can), rows_reaggregated = nrow(mine), rows_matched = sum(stats::complete.cases(m[c("reps.can", "reps.new")])),
              metric = metrics, max_abs_diff = unname(d), stringsAsFactors = FALSE)
 }

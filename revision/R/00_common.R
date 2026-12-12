@@ -94,11 +94,29 @@ write_csv_plain <- function(df, path) {
 }
 
 sha256_file <- function(path) {
-  if (requireNamespace("digest", quietly = TRUE))
-    return(digest::digest(path, algo = "sha256", file = TRUE))
-  out <- tryCatch(system2("sha256sum", shQuote(path), stdout = TRUE, stderr = FALSE),
-                  error = function(e) character())
-  if (length(out)) sub(" .*$", "", out[1L]) else NA_character_
+  if (exists("sha256sum", envir = asNamespace("tools"), inherits = FALSE)) {
+    hash <- unname(get("sha256sum", envir = asNamespace("tools"))(path))
+  } else if (requireNamespace("digest", quietly = TRUE)) {
+    hash <- digest::digest(path, algo = "sha256", file = TRUE)
+  } else {
+    out <- system2("sha256sum", shQuote(path), stdout = TRUE)
+    hash <- sub(" .*$", "", out[1L])
+  }
+  if (length(hash) != 1L || is.na(hash) || !grepl("^[a-fA-F0-9]{64}$", hash))
+    stop("Cannot compute SHA-256 for ", path)
+  hash
+}
+
+# Hash text with LF line endings, independent of git's checkout convention.
+content_hash <- function(p) {                       # c(bytes, sha256, content) of one file
+  size <- file.size(p); raw <- readBin(p, "raw", n = size)
+  if (any(raw[seq_len(min(size, 8000))] == as.raw(0L)))
+    return(c(bytes = format(size, scientific = FALSE), sha256 = sha256_file(p), content = "binary"))
+  cr <- which(raw == as.raw(13L)); cr <- cr[cr < length(raw)]
+  cr <- cr[raw[cr + 1L] == as.raw(10L)]              # CR that is followed by LF
+  if (!length(cr)) return(c(bytes = format(size, scientific = FALSE), sha256 = sha256_file(p), content = "text"))
+  tmp <- tempfile("lf"); on.exit(unlink(tmp)); writeBin(raw[-cr], tmp)
+  c(bytes = format(length(raw) - length(cr), scientific = FALSE), sha256 = sha256_file(tmp), content = "text")
 }
 
 # ---- Monte Carlo summaries: one simulated dataset is the unit -----------------------------
@@ -120,10 +138,24 @@ perf <- function(est, se, truth) {
   mse <- mean(err^2)
   cov <- if (nc) mean(cover) else NA_real_
   rms_se <- if (nc) sqrt(mean(s[okc]^2)) else NA_real_
+  # Dataset-level delta method. Use the same cases in the two components
+  # of the ratio and retain the covariance of their influence values.
+  mcse_sd <- mcse_ratio <- NA_real_
+  if (n > 1L && sdv > 0) {
+    squared <- (e - mean(e))^2
+    sd_change <- sdv * (squared / mean(squared) - 1) / 2
+    mcse_sd <- stats::sd(sd_change) / sqrt(n)
+    if (nc > 1L && rms_se > 0) {
+      rms_change <- numeric(n)
+      rms_change[okc] <- (n / nc) * (s[okc]^2 / rms_se^2 - 1) / 2
+      ratio_change <- (rms_se / sdv) * (rms_change - sd_change / sdv)
+      mcse_ratio <- stats::sd(ratio_change) / sqrt(n)
+    }
+  }
   list(
     n_attempt = length(est), n_est = n, n_cov = nc,
     bias = mean(err), mcse_bias = sdv / sqrt(n),
-    emp_sd = sdv, mcse_emp_sd = sdv / sqrt(2 * (n - 1)),
+    emp_sd = sdv, mcse_emp_sd = mcse_sd,
     rmse = sqrt(mse), mcse_rmse = stats::sd(err^2) / (2 * sqrt(mse) * sqrt(n)),
     coverage = cov, mcse_cov = if (nc) sqrt(cov * (1 - cov) / nc) else NA_real_,
     miss_below = if (nc) sum(below) else NA_integer_,
@@ -131,9 +163,7 @@ perf <- function(est, se, truth) {
     mean_se = if (nc) mean(s[okc]) else NA_real_,
     rms_se = rms_se,
     se_ratio = rms_se / sdv,
-    # delta-method MCSE of RMS(SE)/SD, ignoring the (small) covariance between the two
-    mcse_se_ratio = if (nc > 1) (rms_se / sdv) *
-      sqrt((stats::sd(s[okc]^2) / (2 * rms_se^2 * sqrt(nc)))^2 + 1 / (2 * (n - 1))) else NA_real_
+    mcse_se_ratio = mcse_ratio
   )
 }
 

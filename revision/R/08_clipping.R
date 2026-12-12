@@ -200,10 +200,9 @@ if (file.exists(chk_path)) {
   stopifnot(length(unique(chk$r_version)) == 1L)
   big <- chk[chk$check == "large_m", ]; fin <- chk[chk$check == "study_size", ]
   stopifnot(length(unique(fin$n_attempted)) == 1L, all(fin$n_datasets <= fin$n_attempted), all(big$n_datasets == big$n_attempted))
-  t8 <- c("\\begin{tabular}{@{}llrrrrr@{}}", "\\toprule",
-          " & & & \\multicolumn{1}{c}{Very large} & \\multicolumn{3}{c}{Datasets of $n$ rows} \\\\", "\\cmidrule(l){5-7}",
-          sprintf("Outcome & Floor $\\delta$ & Limit & datasets & Archived, $J=1{,}000$ & New, $J=%s$ & Coverage, new (\\%%) \\\\",
-                  formatC(fin$n_attempted[1], format = "d", big.mark = "{,}")), "\\midrule")
+  t8 <- c("\\begin{tabular}{@{}llrrrrrr@{}}", "\\toprule",
+          " & & & \\multicolumn{1}{c}{Very large} & \\multicolumn{4}{c}{Datasets of $n$ rows} \\\\", "\\cmidrule(l){5-8}",
+          "Outcome & Floor $\\delta$ & Limit & datasets & Archived & New & New $J$ & Coverage, new (\\%) \\\\", "\\midrule")
   cmp <- list()
   for (oc in c("correct", "wrong")) {
     S <- tab[tab$outcome == oc & !is.na(tab$cell_id), ]
@@ -211,9 +210,9 @@ if (file.exists(chk_path)) {
       b <- big[big$outcome == oc & abs(big$floor - S$floor[i]) < 1e-9, ]; f <- fin[fin$outcome == oc & abs(fin$floor - S$floor[i]) < 1e-9, ]
       stopifnot(nrow(b) == 1L, nrow(f) == 1L, abs(b$limit_bias - S$limit_bias_ipw[i]) < 1e-12)
       bm <- function(x, se, d = 3) sprintf("%s (%s)", pp3(x), formatC(100 * se, format = "f", digits = d))
-      t8 <- c(t8, sprintf("%s & %s & %s & %s & %s & %s & %s \\\\", if (i == 1L) c(correct = "Additive", wrong = "Nonlinear")[[oc]] else "",
+      t8 <- c(t8, sprintf("%s & %s & %s & %s & %s & %s & %s & %s \\\\", if (i == 1L) c(correct = "Additive", wrong = "Nonlinear")[[oc]] else "",
                           floor_lab(S$floor[i]), pp3(S$limit_bias_ipw[i]), bm(b$mean_bias, b$mcse), bm(S$saved_bias_ipw[i], S$saved_mcse_bias_ipw[i]),
-                          bm(f$mean_bias, f$mcse), pct(f$coverage)))
+                          bm(f$mean_bias, f$mcse), f$n_datasets, pct(f$coverage)))
       cmp[[length(cmp) + 1L]] <- data.frame(outcome = oc, floor = S$floor[i], limit_bias = S$limit_bias_ipw[i],
                                             large_m_bias = b$mean_bias, large_m_mcse = b$mcse, large_m_rows = b$rows_per_dataset, large_m_datasets = b$n_datasets,
                                             archived_bias = S$saved_bias_ipw[i], archived_mcse = S$saved_mcse_bias_ipw[i], archived_n = S$saved_n_ipw[i],
