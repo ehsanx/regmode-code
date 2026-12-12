@@ -1,14 +1,19 @@
-# regmode-code — reproduction code for the regular-plasmode benchmark study
+# Reproduction files for the RHC plasmode study
 
-Code and committed results that reproduce the simulation study and figures in
+**Current paper** — M. E. Karim, *How plasmode design changes confidence interval coverage and estimator rankings in causal inference*.
 
-> M. E. Karim. *A Plasmode Benchmark Can Refute but Cannot Certify: Projection and
-> Regularity in Causal-Inference Simulation.*
+Start with the [revision guide](revision/README.md). From the extracted directory, run
+`Rscript revision/build_all.R` to rebuild the numerical results, tables and figures in
+`revision/generated/` using base R and the supplied inputs. No patient file or remote
+access is needed for this step. See `build_info.csv` and `MANIFEST.csv` in that output
+directory for provenance. The Git archive records its commit in `REVISION.txt`.
 
-The reusable method (the `regmode()` generator and the estimators) is packaged separately
-at <https://github.com/ehsanx/regmode>; this repository is the archived **study engine**
-plus its **canonical, committed results**, so every figure and table number traces to one
-seeded source.
+## Earlier preprint and original engine
+
+The sections below describe the original simulation workflow for *A Plasmode Benchmark
+Can Refute but Cannot Certify*. Use the revision guide above for the present paper.
+The original engine generates the study data. The separate reusable R package is not a
+dependency.
 
 ## What is here
 

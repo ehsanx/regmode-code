@@ -42,12 +42,17 @@ git <- function(...) {
                   error = function(e) character())
   if (!is.null(attr(out, "status")) && attr(out, "status") != 0) character() else out
 }
-rev_full <- git("rev-parse", "HEAD")
+# A zip unpacked in a different repository must not inherit the enclosing HEAD.
+rev_full <- if (file.exists(file.path(root, ".git"))) git("rev-parse", "HEAD") else character()
+marker <- file.path(root, "REVISION.txt")
+export_id <- if (file.exists(marker)) readLines(marker, n = 1L, warn = FALSE) else character()
+exported <- length(export_id) == 1L && grepl("^[0-9a-f]{40}$", export_id)
 have_git <- length(rev_full) == 1L && grepl("^[0-9a-f]{40}$", rev_full)
 branch <- if (have_git) git("rev-parse", "--abbrev-ref", "HEAD") else character()
 if (identical(branch, "HEAD")) branch <- "unknown (checked out by commit)"   # detached checkout: no branch name
 dirty  <- if (have_git) git("status", "--porcelain", "--", "revision", "engine", "data-raw", "output/results") else character()
-state  <- if (!have_git) "not a git checkout" else if (length(dirty)) sprintf("%d uncommitted change(s) in revision/, engine/, data-raw/ or output/results/", length(dirty)) else "clean"
+revision_id <- if (have_git) rev_full else if (exported) export_id else "unknown"
+state  <- if (!have_git && exported) "git archive (source commit only)" else if (!have_git) "not a git checkout" else if (length(dirty)) sprintf("%d uncommitted change(s) in revision/, engine/, data-raw/ or output/results/", length(dirty)) else "clean"
 
 # ---- files -----------------------------------------------------------------------------------------
 own <- c("MANIFEST.csv", "build_info.csv", "provenance.tex")
@@ -71,7 +76,7 @@ stopifnot(n_code + n_pub == nrow(code), n_code > 0L)
 info <- data.frame(
   key = c("code_revision", "code_branch", "code_state", "R_version", "platform", "os", "cairo_pdf_device",
           "packages_used_by_the_rebuild", "input_files", "code_files", "published_summary_files", "output_files"),
-  value = c(if (have_git) rev_full else "unknown", if (length(branch) == 1L) branch else "unknown", state,
+  value = c(revision_id, if (length(branch) == 1L) branch else "unknown", state,
             paste(R.version$major, R.version$minor, sep = "."), R.version$platform,
             paste(Sys.info()[["sysname"]], Sys.info()[["release"]]), as.character(isTRUE(capabilities("cairo"))),
             "base R only (stats, graphics, grDevices, utils, tools)",
