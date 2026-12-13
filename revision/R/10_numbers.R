@@ -213,6 +213,26 @@ def("nSharedDatasets", unique(shared$n_compared), "design/verification_regenerat
 def("meanSeStTmleOof", pp(d1_get("cf_ST_fine", "tmle_cf", "mean_se")), DP, "cf_ST_fine tmle_cf mean_se")
 def("meanSeStTmleIns", pp(d1_get("cf_ST_fine", "tmle_sl", "mean_se")), DP, "cf_ST_fine tmle_sl mean_se")
 
+# Interval widths, a normal reference and coverage averaged across compatible targets.
+wf <- "display1_widths.csv"; af <- "display1_areas.csv"
+widths <- rd(opt$out, wf); areas <- rd(opt$out, af)
+def("widthDraws", big(one(unique(widths$bootstrap_draws), "bootstrap count")), wf, "bootstrap_draws")
+def("widthSeed", one(unique(widths$seed), "bootstrap seed"), wf, "seed")
+tags <- c(tmle_cf = "Tmle", aipw_cf = "Aipw", tmle_glm = "Glm")
+for (key in names(tags)) {
+  k <- tags[[key]]
+  w <- widths[widths$key == key, ]
+  stopifnot(nrow(w) == 1L)
+  def(paste0("normalEmp", k), pp(w$normal_emp_ST, 1), wf, paste(key, "normal_emp_ST"))
+  def(paste0("diffEmp", k), spp(w$emp_diff, 1), wf, paste(key, "emp_diff"))
+  if (k == "Glm") def("covEmpStGlm", pp(w$emp_ST, 1), wf, paste(key, "emp_ST"))
+  if (k != "Glm") {
+    a <- areas[areas$key == key, ]
+    stopifnot(nrow(a) == 1L, a$n == a$n_inside, a$width == 1)
+    def(paste0("uniform", k), pp(a$uniform_coverage), af, paste(key, "uniform_coverage"))
+  }
+}
+
 # Post hoc differences in coverage. Keep design and estimator comparisons separate.
 df <- "display1_designs.csv"; ef <- "display1_estimators.csv"; sf <- "support_paired.csv"
 design <- rd(opt$out, df); est <- rd(opt$out, ef); pair <- rd(opt$out, sf)

@@ -8,6 +8,10 @@ Start with the [revision guide](revision/README.md). From the extracted director
 access is needed for this step. See `build_info.csv` and `MANIFEST.csv` in that output
 directory for provenance. The Git archive records its commit in `REVISION.txt`.
 
+The rebuild includes the post hoc interval-width comparison and bootstrap MCSEs
+from saved simulation records. The [analysis guide](revision/README.md) describes
+the resampling unit, seed, denominators and calculation of average coverage.
+
 ## Earlier preprint and original engine
 
 The sections below describe the original simulation workflow for *A Plasmode Benchmark

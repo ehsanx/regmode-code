@@ -31,6 +31,7 @@ needed, and nothing is downloaded. The build takes less than two minutes. The st
 |---|---|
 | `R/02_verify_summaries.R` | `verification_summaries.csv`: the shipped records reproduce every row of the published summary files `output/results/regmode_summary.csv` and `crossfit_summary.csv` |
 | `R/03_display1_crossfit.R` | within-dataset and between-design contrasts, interval coverage and maxima: `table_display1*.tex`, `fig_display1.pdf`, `fig_coverage_curve.pdf`, `display1_*.csv`, `coverage_curve*.csv` |
+| `R/03b_interval_widths.R` | Table 4B and Appendix F, reported SE and empirical SD contrasts with bootstrap uncertainty, normal reference and average coverage over the compatible interval |
 | `R/04_display2_rankings.R` | rankings under the two outcome models: `table_display2*.tex`, `fig_display2.pdf`, `display2_*.csv` |
 | `R/07_performance_all.R` | every estimator in every cell, with Monte Carlo standard errors: `performance_all.csv`, `failures*.csv`, `table_grid_supp.tex`, `table_cells_supp.tex`, `table_failures_supp.tex` |
 | `R/08_clipping.R` | propensity floor: `table_clipping*.tex`, `table_limits_supp.tex`, `table_ipwrow_supp.tex`, `table_ipwcheck_supp.tex`, `table_floorsweep_supp.tex`, `table_gbound_supp.tex`, `table_package_supp.tex`, `fig_clipping.pdf`, `clipping_table.csv`, `limits_vs_saved.csv`, `tmle_bounds.csv`, `ipw_check_comparison.csv` |
@@ -139,12 +140,32 @@ CSV values are proportions. Tables and text express coverage differences in perc
 | `display1_paired.csv` | Original out-of-fold minus in-sample comparison on the same datasets within each cell |
 | `display1_designs.csv` | Generated minus sampled treatment at full resolution, with independent simulation streams. The last row compares the two paired estimator differences across designs. |
 | `display1_estimators.csv` | Out-of-fold TMLE minus AIPW within each design. The SD of the paired estimates uses the same finite pairs. |
+| `display1_widths.csv` | Full-resolution interval comparisons and the normal reference for coverage with an empirical SD. Differences are GT minus ST. |
+| `display1_areas.csv` | Mean interval length, mean intersection length and estimated uniform average coverage for the two sampled-treatment out-of-fold procedures |
 | `support_paired.csv` | In-sample TMLE minus AIPW within each resolution and design, with logistic TMLE coverage and its denominator alongside |
 
 Script 03 checks for overlapping seeds across the two full-resolution designs.
 For independent designs it adds the sample variances of the coverage scores divided by
 their respective sample sizes. For paired contrasts, scripts 03 and 09 use the sample SD
 of the within-dataset indicator differences divided by the square root of the pair count.
+For the post hoc width comparison, script 03b retains each estimate and substitutes
+the empirical SD of the estimates within its design and procedure for the reported SE.
+The SD is shared across intervals. A binomial MCSE for independent indicators would
+ignore its estimation. We resample complete simulation records 20,000 times within
+each design independently (base R, Mersenne-Twister, Rejection sampling, seed 124301,
+ST then GT, sorted dataset IDs). Each draw uses the same indices for all procedures
+within a design. We resample all attempts, omit failed fits by procedure, recompute
+the SD and coverage, and take the sample SD of the resulting GT minus ST differences.
+The estimated SD is a retrospective diagnostic. This step never refits a learner.
+The normal reference uses the observed bias divided by the empirical SD.
+
+To average coverage uniformly across compatible targets, script 03b intersects
+each sampled-treatment interval with the identification interval in
+`design/design_support.csv`, then divides the mean intersection length by the
+identification width. This estimate differs from the confidence bound for 21 discrete
+targets and from the simultaneous upper limits for the two maxima. Quantities in
+both CSVs use the risk or proportion scale. Script 10 and the tables handle rounding.
+
 Script 10 reads mean standardized blood pressure below the 0.05 floor from
 `design/design_cohort.csv`, an aggregate produced by script 05.
 

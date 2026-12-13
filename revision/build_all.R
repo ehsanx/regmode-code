@@ -23,6 +23,7 @@ ensure_dir(opt$out); opt$out <- normalizePath(opt$out, winslash = "/", mustWork 
 
 steps <- c("02_verify_summaries.R",     # the shipped records reproduce the published summary files
            "03_display1_crossfit.R",    # in-sample against out-of-fold coverage; coverage curve
+           "03b_interval_widths.R",     # empirical-SD bootstrap and compatible-target averages
            "04_display2_rankings.R",    # rankings under the two outcome models
            "07_performance_all.R",      # every estimator in every cell; failures
            "08_clipping.R",             # propensity floor
