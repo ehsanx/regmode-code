@@ -1,14 +1,10 @@
 # `revision/` — reproduction code for the coverage revision
 
-This directory rebuilds every table of results, every figure and every result quoted in the main
-text and the appendix of
+Companion to M. Ehsan Karim, *Treatment assignment and confidence interval coverage in plasmode simulations for causal inference*.
 
-> M. E. Karim. *How plasmode design changes confidence interval coverage and estimator rankings in causal inference.*
-
-from files that are shipped here. Design constants (the floors, the analyst's bounds, the numbers
-of datasets requested) and the tables that define the estimators, the experiments and the
-performance measures are typed in the LaTeX sources of the paper. This directory adds nothing to,
-and changes nothing in, the study engine (`engine/`) that produced the archived simulations.
+The supplied inputs rebuild the numerical results, tables of estimates and five data figures.
+The LaTeX sources provide Figure 1, Box 1, illustrative examples, design constants and the
+reader, estimator and experiment guides. The simulation engine in `engine/` is unchanged.
 
 There are three separate paths. Only the first is needed to reproduce the paper.
 
@@ -16,7 +12,7 @@ There are three separate paths. Only the first is needed to reproduce the paper.
 |---|---|---|
 | 1. Rebuild (one command) | base R; the files in `revision/inputs/` | tables, figures, numbers, manifest |
 | 2. Verification of the shipped inputs (optional) | the archived chunk files, or the cohort file | regenerates `revision/inputs/` and checks it against the archive and the engine |
-| 3. Patient-grouped fold experiment (optional, **not run**) | the cohort file; a cluster | the experiment specified in `experiment/PROTOCOL.md` |
+| 3. Patient-grouped fold experiment (separate from this analysis) | the cohort file; a cluster | the experiment specified in `experiment/PROTOCOL.md` |
 
 No file in this directory contains a patient-level record, a simulated dataset, a credential or
 a machine-specific path.
@@ -29,16 +25,16 @@ Rscript revision/build_all.R --in revision/inputs --out /some/new/empty/dir
 ```
 
 Base R 4.5.1 with `tools::sha256sum` is sufficient. Earlier versions without that function need `digest` or the `sha256sum` executable; no package is installed or loaded, the cohort is not
-needed, and nothing is downloaded. The build takes less than two minutes. It runs, in this order,
+needed, and nothing is downloaded. The build takes less than two minutes. The steps run in this order.
 
 | Script | Products |
 |---|---|
 | `R/02_verify_summaries.R` | `verification_summaries.csv`: the shipped records reproduce every row of the published summary files `output/results/regmode_summary.csv` and `crossfit_summary.csv` |
-| `R/03_display1_crossfit.R` | in-sample against out-of-fold coverage: `table_display1*.tex`, `fig_display1.pdf`, `fig_coverage_curve.pdf`, `display1_*.csv`, `coverage_curve*.csv` |
+| `R/03_display1_crossfit.R` | within-dataset and between-design contrasts, interval coverage and maxima: `table_display1*.tex`, `fig_display1.pdf`, `fig_coverage_curve.pdf`, `display1_*.csv`, `coverage_curve*.csv` |
 | `R/04_display2_rankings.R` | rankings under the two outcome models: `table_display2*.tex`, `fig_display2.pdf`, `display2_*.csv` |
 | `R/07_performance_all.R` | every estimator in every cell, with Monte Carlo standard errors: `performance_all.csv`, `failures*.csv`, `table_grid_supp.tex`, `table_cells_supp.tex`, `table_failures_supp.tex` |
 | `R/08_clipping.R` | propensity floor: `table_clipping*.tex`, `table_limits_supp.tex`, `table_ipwrow_supp.tex`, `table_ipwcheck_supp.tex`, `table_floorsweep_supp.tex`, `table_gbound_supp.tex`, `table_package_supp.tex`, `fig_clipping.pdf`, `clipping_table.csv`, `limits_vs_saved.csv`, `tmle_bounds.csv`, `ipw_check_comparison.csv` |
-| `R/09_support.R` | identification and covariate resolution; repeated patients: `table_support*.tex`, `table_duplicates_supp.tex`, `fig_support.pdf`, `support_table.csv` |
+| `R/09_support.R` | identification and covariate resolution; repeated patients: `table_support*.tex`, `table_duplicates_supp.tex`, `fig_support.pdf`, `support_table.csv`, `support_paired.csv`, `table_support_paired.tex` |
 | `R/10_numbers.R` | `numbers.tex` (one LaTeX macro per number quoted in the text) and `numbers.csv` (macro, value, source file, selector) |
 | `R/11_manifest.R` | `MANIFEST.csv` (SHA-256 and size of every input, code and output file; text files are hashed with CR LF read as LF, so the values do not depend on how git checked the files out), `build_info.csv`, `provenance.tex` |
 
@@ -98,11 +94,11 @@ R 4.5.1 in about 80 minutes, and the file records the R version and the number o
 in every row. `06` recomputes the estimators that have no random component; the super learner fits
 are not recomputed.
 
-## 3. Patient-grouped fold experiment (optional, not run)
+## 3. Patient-grouped fold experiment (separate from this analysis)
 
 `experiment/PROTOCOL.md` specifies the experiment; `experiment/grouped_fold_runner.R` runs one
-chunk of one design and `experiment/grouped_fold_summary.R` analyses a complete run. The full run
-is about 1,000 to 1,300 core-hours and has not been done. No result of it appears in the paper.
+chunk of one design and `experiment/grouped_fold_summary.R` analyses a complete run. This version of the paper reports the original row-wise fits.
+The optional scripts below are separate from the numerical rebuild.
 
 ```sh
 Rscript revision/experiment/grouped_fold_runner.R --cohort data/rhc.rds --design ST --chunk 1
@@ -116,8 +112,11 @@ script will not report performance from it.
 
 ## Conventions
 
-- Every script takes `--in` and `--out` (defaults `revision/inputs` and `revision/generated`) and
-  can be called from any working directory.
+- Run the examples from the repository root. The main driver locates its own directory and
+  accepts `--in` and `--out`. Standalone scripts use `REVISION_DIR` (default `revision`)
+  and have individual options. To compare builds run
+  `Rscript revision/R/12_compare_outputs.R --a path/to/first --b path/to/second`.
+  Install Poppler (`pdftoppm`) for visual comparisons of the generated plots.
 - The unit of every summary is the simulated dataset. Point summaries use the datasets with a
   finite estimate; coverage uses the datasets with a finite estimate and standard error. Counts
   are in `performance_all.csv` (`n_attempt`, `n_est`, `n_cov`) and `failures*.csv`.
@@ -131,6 +130,23 @@ script will not report performance from it.
   estimated propensity (`analyst`, `gbound`).
 
 ## Interpreting and checking the new diagnostics
+
+The original paired comparison and the post hoc coverage contrasts use the saved estimates and standard errors.
+CSV values are proportions. Tables and text express coverage differences in percentage points.
+
+| File | Comparison and unit |
+|---|---|
+| `display1_paired.csv` | Original out-of-fold minus in-sample comparison on the same datasets within each cell |
+| `display1_designs.csv` | Generated minus sampled treatment at full resolution, with independent simulation streams. The last row compares the two paired estimator differences across designs. |
+| `display1_estimators.csv` | Out-of-fold TMLE minus AIPW within each design. The SD of the paired estimates uses the same finite pairs. |
+| `support_paired.csv` | In-sample TMLE minus AIPW within each resolution and design, with logistic TMLE coverage and its denominator alongside |
+
+Script 03 checks for overlapping seeds across the two full-resolution designs.
+For independent designs it adds the sample variances of the coverage scores divided by
+their respective sample sizes. For paired contrasts, scripts 03 and 09 use the sample SD
+of the within-dataset indicator differences divided by the square root of the pair count.
+Script 10 reads mean standardized blood pressure below the 0.05 floor from
+`design/design_cohort.csv`, an aggregate produced by script 05.
 
 The two full-resolution, sampled-treatment out-of-fold rows of `coverage_curve_summary.csv`
 give the largest overlap count of the closed intervals and simultaneous upper limits for the

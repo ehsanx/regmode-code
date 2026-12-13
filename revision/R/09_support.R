@@ -5,9 +5,9 @@
 #
 #   Rscript revision/R/09_support.R [--in revision/inputs] [--out revision/generated]
 #
-# Needs performance_all.csv in --out (script 07) and design/design_support.csv in --in.
+# Needs performance_all.csv (script 07), design/design_support.csv and records_main.csv.gz.
 # Outputs: support_table.csv, table_support.tex, fig_support.pdf, and for the appendix
-#          table_support_supp.tex, table_duplicates_supp.tex
+#          table_support_supp.tex, table_duplicates_supp.tex, support_paired.csv, table_support_paired.tex
 
 source(file.path(Sys.getenv("REVISION_DIR", "revision"), "R", "00_common.R"))
 opt <- parse_args(list(`in` = file.path(revision_dir(), "inputs"), out = file.path(revision_dir(), "generated")))
@@ -33,12 +33,25 @@ tab <- do.call(rbind, lapply(seq_len(nrow(sup)), function(i) {
 }))
 write_csv_plain(tab, file.path(opt$out, "support_table.csv"))
 
+# Within-design comparison using joint returns from the 1,000-dataset grid.
+main <- read_csv_gz(file.path(opt$`in`, "records_main.csv.gz"))
+pairs <- do.call(rbind, lapply(seq_len(nrow(tab)), function(i) {
+  do.call(rbind, lapply(c("ST", "GT"), function(m) {
+    id <- cell_of(tab$K[i], m)
+    stopifnot(abs(g(id, "tmle_sl", "truth") - tab$truth[i]) < 1e-10)
+    d <- compare_estimators(main[main$cell_id == id, ], g(id, "tmle_sl", "truth"), "sl")
+    data.frame(K = tab$K[i], design = m, d, logistic_n = g(id, "tmle_glm", "n_cov"),
+               logistic_cov = g(id, "tmle_glm", "coverage"))
+  }))
+}))
+write_csv_plain(pairs, file.path(opt$out, "support_paired.csv"))
+
 klab <- function(K) ifelse(is.infinite(K), "Full", as.character(K))
 tt <- c("\\begin{tabular}{@{}lccccccccc@{}}", "\\toprule",
-        " & & & Smallest & & & \\multicolumn{4}{c}{Coverage of TMLE intervals (\\%)} \\\\", "\\cmidrule(l){7-10}",
+        " & & & Smallest & & & \\multicolumn{4}{c}{Super Learner coverage (\\%)} \\\\", "\\cmidrule(l){7-10}",
         " & & & treated & Design & Identification & \\multicolumn{2}{c}{Sampled treatment} & \\multicolumn{2}{c}{Generated treatment} \\\\",
         "\\cmidrule(lr){7-8}\\cmidrule(l){9-10}",
-        "Design & Profiles & $\\pi_{S}$ & fraction & truth & interval & SL & Logistic & SL & Logistic \\\\", "\\midrule")
+        "Design & Profiles & $\\pi_{S}$ & fraction & truth & interval & TMLE & AIPW & TMLE & AIPW \\\\", "\\midrule")
 for (i in seq_len(nrow(tab))) {
   r <- tab[i, ]
   iv <- if (r$single_treatment_mass == 0) sprintf("\\{%s\\}", num(r$truth, 3)) else
@@ -46,10 +59,28 @@ for (i in seq_len(nrow(tab))) {
   dlab <- if (is.infinite(r$K)) "Full resolution" else sprintf("%s strata", klab(r$K))
   tt <- c(tt, sprintf("%s & %s & %s & %s & %s & %s & %s & %s & %s & %s \\\\", dlab, format(r$n_profiles, big.mark = ","),
                       num(r$single_treatment_mass, 3), num(r$smallest_treated_fraction, 3), num(r$truth, 3), iv,
-                      pct(r$cov_tmle_sl_ST), pct(r$cov_tmle_glm_ST), pct(r$cov_tmle_sl_GT), pct(r$cov_tmle_glm_GT)))
+                      pct(r$cov_tmle_sl_ST), pct(r$cov_aipw_sl_ST), pct(r$cov_tmle_sl_GT), pct(r$cov_aipw_sl_GT)))
 }
 tt <- c(tt, "\\bottomrule", "\\end{tabular}")
 write_lines(tt, file.path(opt$out, "table_support.tex"))
+
+tp <- c("\\begin{tabular}{@{}lrrrrrr@{}}", "\\toprule",
+        " & \\multicolumn{3}{c}{Sampled treatment} & \\multicolumn{3}{c}{Generated treatment} \\\\",
+        "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
+        "Resolution & Pairs & Difference (MCSE) & Logistic & Pairs & Difference (MCSE) & Logistic \\\\",
+        " & & pp & \\% ($J$) & & pp & \\% ($J$) \\\\", "\\midrule")
+pair_cells <- function(k, m) {
+  d <- pairs[pairs$K == k & pairs$design == m, ]
+  stopifnot(nrow(d) == 1L)
+  sprintf("%s & %s (%s) & %s (%s)", format(d$n_pairs, big.mark = ","),
+          tex_minus(snum(100*d$tmle_minus_aipw, 1)), num(100*d$mcse, 1),
+          pct(d$logistic_cov), format(d$logistic_n, big.mark = ","))
+}
+for (k in tab$K) {
+  lab <- if (is.infinite(k)) "Full resolution" else paste(k, "strata")
+  tp <- c(tp, sprintf("%s & %s & %s \\\\", lab, pair_cells(k, "ST"), pair_cells(k, "GT")))
+}
+write_lines(c(tp, "\\bottomrule", "\\end{tabular}"), file.path(opt$out, "table_support_paired.tex"))
 
 open_pdf(file.path(opt$out, "fig_support.pdf"), width = 7.8, height = 3.4, pointsize = 10)
 layout(matrix(c(1, 2), nrow = 1), widths = c(1, 1.1))

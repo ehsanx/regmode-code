@@ -4,7 +4,8 @@
 #
 #   Rscript revision/R/03_display1_crossfit.R [--in revision/inputs] [--out revision/generated]
 #
-# Writes display1_performance.csv, display1_paired.csv, coverage_curve.csv,
+# Writes display1_performance.csv, display1_paired.csv, display1_estimators.csv,
+# display1_designs.csv, coverage_curve.csv,
 # coverage_curve_summary.csv, fig_display1.pdf, fig_coverage_curve.pdf, table_display1.tex,
 # table_display1_supp.tex.
 
@@ -64,6 +65,37 @@ names(paired)[names(paired) == "diff"]  <- "gain"          # out-of-fold minus i
 names(paired)[names(paired) == "only_a"] <- "covered_in_sample_only"
 names(paired)[names(paired) == "only_b"] <- "covered_out_of_fold_only"
 write_csv_plain(paired, file.path(opt$out, "display1_paired.csv"))
+
+# Post hoc contrasts at full resolution. Two independent sets of seeds,
+# with TMLE and AIPW paired within a design. Use sample variance for MCSEs.
+full <- setNames(lapply(CELL_ORDER[1:2], function(id) rec[rec$cell_id == id, ]), c("ST", "GT"))
+seeds <- function(x) c(x$seed_data, x$seed_fit)
+targets <- cells$truth[match(CELL_ORDER[1:2], cells$cell_id)]
+stopifnot(all(is.finite(targets)), targets[1] == targets[2],
+          !length(intersect(seeds(full$ST), seeds(full$GT))))
+ep <- do.call(rbind, lapply(full, compare_estimators, truth = targets[1], fit = "cf"))
+write_csv_plain(ep, file.path(opt$out, "display1_estimators.csv"))
+
+coverage_scores <- function(rows) {
+  score <- function(key) {
+    e <- rows[[paste0("est_", key)]]; s <- rows[[paste0("se_", key)]]
+    hit <- abs(e - targets[1]) <= Z975 * s
+    ifelse(is.finite(e) & is.finite(s), as.numeric(hit), NA_real_)
+  }
+  t <- score("tmle_cf"); a <- score("aipw_cf")
+  data.frame(tmle = t, aipw = a, tmle_minus_aipw = t - a)
+}
+scores <- lapply(full, coverage_scores)
+designs <- do.call(rbind, lapply(names(scores$ST), function(key) {
+  x <- na.omit(scores$ST[[key]]); y <- na.omit(scores$GT[[key]])
+  stopifnot(length(x) > 1L, length(y) > 1L)
+  data.frame(key = key, n_ST = length(x), n_GT = length(y), ST = mean(x), GT = mean(y),
+             gt_minus_st = mean(y) - mean(x), mcse = sqrt(var(x)/length(x) + var(y)/length(y)))
+}))
+interaction <- subset(designs, key == "tmle_minus_aipw")
+stopifnot(abs(interaction$gt_minus_st - diff(ep$tmle_minus_aipw)) < 1e-12,
+          abs(interaction$mcse - sqrt(sum(ep$mcse^2))) < 1e-12)
+write_csv_plain(designs, file.path(opt$out, "display1_designs.csv"))
 
 # ---- coverage as a function of the value that is scored ------------------------------------
 # For the saved intervals of one arm, c(x) = share of intervals that contain x. At x = design truth
@@ -190,14 +222,14 @@ invisible(dev.off())
 g <- function(id, key, v) perf_tab[[v]][perf_tab$cell_id == id & perf_tab$key == key]
 tab <- c(
   "\\begin{tabular}{@{}llcccccccc@{}}", "\\toprule",
-  " & & \\multicolumn{3}{c}{Coverage (\\%)} & \\multicolumn{5}{c}{Out-of-fold fits} \\\\",
-  "\\cmidrule(lr){3-5}\\cmidrule(l){6-10}",
-  "Design & Estimator & In-sample & Out-of-fold & Gain (MCSE) & Bias & SD & RMS SE & SE/SD & Misses \\\\",
-  " & & & & (pp) & (pp) & (pp) & (pp) & & below / above \\\\", "\\midrule")
+  " & & \\multicolumn{2}{c}{Coverage (\\%)} & Change in pp & \\multicolumn{5}{c}{Out-of-fold fits} \\\\",
+  "\\cmidrule(lr){3-4}\\cmidrule(lr){5-5}\\cmidrule(l){6-10}",
+  "Design & Estimator & In-sample & Out-of-fold & Out-of-fold minus & Bias & SD & RMS SE & SE/SD & Misses \\\\",
+  " & & & & in-sample (MCSE) & (pp) & (pp) & (pp) & & below / above \\\\", "\\midrule")
 for (id in CELL_ORDER) for (fam in c("TMLE", "AIPW")) {
   a <- if (fam == "TMLE") "tmle_sl" else "aipw_sl"; b <- if (fam == "TMLE") "tmle_cf" else "aipw_cf"
   pw <- paired[paired$cell_id == id & paired$family == fam, ]
-  lab <- if (fam == "TMLE") c(cf_ST_fine = "ST, full resolution", cf_GT05_fine = "GT, full resolution",
+  lab <- if (fam == "TMLE") c(cf_ST_fine = "ST, full", cf_GT05_fine = "GT, full",
                               cf_ST_k006 = "ST, six strata")[[id]] else ""
   tab <- c(tab, sprintf("%s & %s & %s & %s & %s (%s) & %s & %s & %s & %s & %d / %d \\\\",
     lab, fam, pct(g(id, a, "coverage")), pct(g(id, b, "coverage")),

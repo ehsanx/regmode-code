@@ -1,17 +1,17 @@
 cff-version: 1.2.0
 message: "If you use this reproduction code, please cite the accompanying paper below."
 type: software
-title: "regmode-code: reproduction code for the regular-plasmode benchmark study"
+title: "regmode-code: reproduction code for the RHC plasmode coverage study"
 license: MIT
 repository-code: "https://github.com/ehsanx/regmode-code"
 authors:
   - family-names: Karim
-    given-names: "M. E."
+    given-names: "M. Ehsan"
     orcid: "https://orcid.org/0000-0002-0346-2871"
 preferred-citation:
   type: article
-  title: "A Plasmode Benchmark Can Refute but Cannot Certify: Projection and Regularity in Causal-Inference Simulation"
+  title: "Treatment assignment and confidence interval coverage in plasmode simulations for causal inference"
   authors:
     - family-names: Karim
-      given-names: "M. E."
+      given-names: "M. Ehsan"
       orcid: "https://orcid.org/0000-0002-0346-2871"

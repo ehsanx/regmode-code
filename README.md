@@ -1,6 +1,6 @@
 # Reproduction files for the RHC plasmode study
 
-**Current paper** — M. E. Karim, *How plasmode design changes confidence interval coverage and estimator rankings in causal inference*.
+**Current paper** — M. Ehsan Karim, *Treatment assignment and confidence interval coverage in plasmode simulations for causal inference*.
 
 Start with the [revision guide](revision/README.md). From the extracted directory, run
 `Rscript revision/build_all.R` to rebuild the numerical results, tables and figures in
@@ -83,7 +83,7 @@ under `output/` via the environment
 variables set in `cluster/job.slurm` (`REGMODE_ENGINE`, `REGMODE_DATA`, `REGMODE_OUT`,
 `REGMODE_RESULTS`, `REGMODE_SCEN`, `REGMODE_SL_LIB`, `REGMODE_SL_V`).
 
-## Code → paper element map
+## Earlier preprint only — code and paper elements
 
 | Paper element | Source |
 |---|---|

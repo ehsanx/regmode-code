@@ -178,6 +178,22 @@ paired_cov_diff <- function(est_a, se_a, est_b, se_b, truth) {
        both = sum(ca & cb), only_a = sum(ca & !cb), only_b = sum(!ca & cb), neither = sum(!ca & !cb))
 }
 
+# TMLE minus AIPW, within the same saved datasets. Estimates and reported
+# intervals use the same finite pairs. No joining across treatment designs.
+compare_estimators <- function(rows, truth, fit) {
+  stopifnot(nrow(rows) > 1L, length(unique(rows$cell_id)) == 1L, length(truth) == 1L,
+            is.finite(truth), !anyDuplicated(rows$dataset), !anyDuplicated(rows$seed_data))
+  a <- rows[[paste0("est_aipw_", fit)]]; sa <- rows[[paste0("se_aipw_", fit)]]
+  t <- rows[[paste0("est_tmle_", fit)]]; st <- rows[[paste0("se_tmle_", fit)]]
+  ok <- is.finite(a) & is.finite(sa) & is.finite(t) & is.finite(st)
+  stopifnot(length(ok) == nrow(rows), sum(ok) > 1L)
+  d <- paired_cov_diff(a, sa, t, st, truth)
+  data.frame(cell_id = rows$cell_id[1], fit = fit, attempted = nrow(rows), n_pairs = d$n,
+             cov_tmle = d$cov_b, cov_aipw = d$cov_a, tmle_minus_aipw = d$diff, mcse = d$mcse,
+             tmle_only = d$only_b, aipw_only = d$only_a, both = d$both, neither = d$neither,
+             sd_est_diff = sd(t[ok] - a[ok]))
+}
+
 # Paired difference of two RMSEs (a minus b) on datasets where both estimates exist.
 # MCSE by the delta method on the paired squared errors.
 paired_rmse_diff <- function(est_a, est_b, truth) {

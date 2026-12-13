@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
-# One command: rebuild every table of results, every figure and every quoted result of the paper
-# and its appendix from the shipped inputs. Needs base R only; no cohort file, no archived chunk
-# files, no network.
+# Rebuild the results, numerical tables and data figures from the supplied inputs.
+# The illustrative schematic and study design guides are typeset by LaTeX.
+# No source cohort, archived chunk files or network access are needed.
 #
 #   Rscript revision/build_all.R [--in revision/inputs] [--out revision/generated]
 #

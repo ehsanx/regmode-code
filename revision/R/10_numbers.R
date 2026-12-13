@@ -77,6 +77,8 @@ def("nDeaths", big(coh_get("n_source_outcome_events")), "design/design_cohort.cs
 def("pctDeaths", f(100 * coh_get("source_outcome_risk"), 1), "design/design_cohort.csv", "source_outcome_risk")
 def("psMin", f(coh_get("propensity_min"), 4), "design/design_cohort.csv", "propensity_min")
 def("psMax", f(coh_get("propensity_max"), 3), "design/design_cohort.csv", "propensity_max")
+bp_low <- "mean_std_meanbp1_fitted_propensity_below_005"
+def("meanBpBelowFive", f(coh_get(bp_low), 2), "design/design_cohort.csv", bp_low)
 def("psCorBP", f(coh_get("cor_fitted_propensity_std_meanbp1"), 2), "design/design_cohort.csv", "cor_fitted_propensity_std_meanbp1")
 def("sourceCondLogOR", f(coh_get("source_fitted_conditional_log_or_treatment"), 3), "design/design_cohort.csv",
     "source_fitted_conditional_log_or_treatment")
@@ -134,6 +136,7 @@ def("exGtSeed", ex("c05", "seed_data"), "design/design_replicate_example.csv", "
 
 # ---- support (Sections 3 and 5.4) -------------------------------------------------------------------
 ds <- function(K, field, oc = "correct") one(DSUP[[field]][as.character(DSUP$K) == as.character(K) & DSUP$outcome == oc], paste(K, field))
+def("minTreatedEleven", f(ds(11, "overlap_floor"), 3), "design/design_support.csv", "K=11 overlap_floor")
 def("minTreatedSix", f(ds(6, "overlap_floor"), 3), "design/design_support.csv", "K=6 overlap_floor")
 def("minTreatedTwentyThree", f(ds(23, "overlap_floor"), 3), "design/design_support.csv", "K=23 overlap_floor")
 def("massFortyFive", f(ds(45, "single_treatment_mass"), 3), "design/design_support.csv", "K=45 single_treatment_mass")
@@ -210,6 +213,33 @@ def("nSharedDatasets", unique(shared$n_compared), "design/verification_regenerat
 def("meanSeStTmleOof", pp(d1_get("cf_ST_fine", "tmle_cf", "mean_se")), DP, "cf_ST_fine tmle_cf mean_se")
 def("meanSeStTmleIns", pp(d1_get("cf_ST_fine", "tmle_sl", "mean_se")), DP, "cf_ST_fine tmle_sl mean_se")
 
+# Post hoc differences in coverage. Keep design and estimator comparisons separate.
+df <- "display1_designs.csv"; ef <- "display1_estimators.csv"; sf <- "support_paired.csv"
+design <- rd(opt$out, df); est <- rd(opt$out, ef); pair <- rd(opt$out, sf)
+for (label in c("Tmle", "Aipw", "Interaction")) {
+  key <- if (label == "Interaction") "tmle_minus_aipw" else tolower(label)
+  row <- design[design$key == key, ]
+  stopifnot(nrow(row) == 1L)
+  def(paste0("diffDesign", label), spp(row$gt_minus_st, 1), df, paste(key, "gt_minus_st"))
+  def(paste0("diffDesign", label, "Mcse"), pp(row$mcse), df, paste(key, "mcse"))
+}
+for (label in c("St", "Gt")) {
+  cell <- if (label == "St") "cf_ST_fine" else "cf_GT05_fine"
+  row <- est[est$cell_id == cell, ]
+  stopifnot(nrow(row) == 1L)
+  def(paste0("diffEstimator", label), spp(row$tmle_minus_aipw, 1), ef, paste(cell, "tmle_minus_aipw"))
+  def(paste0("diffEstimator", label, "Mcse"), pp(row$mcse, 1), ef, paste(cell, "mcse"))
+  def(paste0("sdEstimatorDiff", label), pp(row$sd_est_diff), ef, paste(cell, "sd_est_diff"))
+}
+for (label in c("Eleven", "TwentyThree", "FortyFive", "Full")) {
+  k <- switch(label, Eleven = 11, TwentyThree = 23, FortyFive = 45, Full = Inf)
+  row <- pair[pair$K == k & pair$design == "ST", ]
+  stopifnot(nrow(row) == 1L)
+  def(paste0("diffRes", label), spp(row$tmle_minus_aipw, 1), sf, paste(row$cell_id, "tmle_minus_aipw"))
+}
+def("maxGtGap", pp(max(abs(pair$tmle_minus_aipw[pair$design == "GT"])), 1), sf,
+    "max absolute tmle_minus_aipw among GT resolutions")
+
 # coverage as a function of the scored value (script 03): maximum over all values, and the normal
 # approximation at zero bias with the observed ratio of reported to empirical uncertainty
 CS <- "coverage_curve_summary.csv"
@@ -230,6 +260,10 @@ for (key in c("tmle_cf", "aipw_cf")) {
   def(paste0("peakUpper", method), pp(cv_get("cf_ST_fine", key, "simultaneous_upper"), 1),
       CS, paste("cf_ST_fine", key, "simultaneous_upper"))
 }
+best <- CV[CV$cell_id == "cf_ST_fine" & CV$key %in% c("tmle_cf", "aipw_cf"), ]
+stopifnot(nrow(best) == 2L)
+def("peakGainMax", pp(max(best$max_coverage - best$coverage_at_truth), 1), CS,
+    "cf_ST_fine larger of tmle_cf and aipw_cf max_coverage minus coverage_at_truth")
 def("curveMaxGtTmleOof", pp(cv_get("cf_GT05_fine", "tmle_cf", "max_coverage"), 1), CS, "cf_GT05_fine tmle_cf max_coverage")
 def("curveMaxGtAipwOof", pp(cv_get("cf_GT05_fine", "aipw_cf", "max_coverage"), 1), CS, "cf_GT05_fine aipw_cf max_coverage")
 # Corollary 1 with M = 20 when a longer interval has probability eps: (1 + 20 eps) / 21, with eps the
