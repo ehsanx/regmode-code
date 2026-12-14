@@ -32,7 +32,7 @@ perf_all <- do.call(rbind, rows)
 write_csv_plain(perf_all, file.path(opt$out, "performance_all.csv"))
 
 # ---- reader-facing cell descriptions ----------------------------------------------------------
-design_label <- function(mech, delta) ifelse(mech == "ST", "Sampled", sprintf("Generated, %s", formatC(delta, format = "f", digits = 2)))
+design_label <- function(mech, delta) ifelse(mech == "ST", "Recorded", sprintf("Generated, %s", formatC(delta, format = "f", digits = 2)))
 outcome_label <- function(o) ifelse(o == "correct", "Additive", "Nonlinear")
 k_label <- function(K) ifelse(is.na(K) | is.infinite(K), "Full", as.character(K))
 ord <- order(match(cells$experiment, c("main", "crossfit")), cells$cell_id)

@@ -150,7 +150,7 @@ gb_keys <- c(tmle_sl_gb01 = "0.01", tmle_sl = "0.025", tmle_sl_gb10 = "0.10")
 gb_cells <- cells[cells$experiment == "main" & cells$eta == 1 & (is.na(cells$coarsen_K) | is.infinite(cells$coarsen_K)), ]
 gb_cells <- gb_cells[order(gb_cells$outcome, gb_cells$mech != "ST", gb_cells$delta), ]
 t6 <- c("\\begin{tabular}{@{}llrrrrrrrrr@{}}", "\\toprule",
-        " & & \\multicolumn{3}{c}{Bound 0.01} & \\multicolumn{3}{c}{Bound 0.025 (default)} & \\multicolumn{3}{c}{Bound 0.10} \\\\",
+        " & & \\multicolumn{3}{c}{Bound 0.01} & \\multicolumn{3}{c}{Bound 0.025 (study)} & \\multicolumn{3}{c}{Bound 0.10} \\\\",
         "\\cmidrule(lr){3-5}\\cmidrule(lr){6-8}\\cmidrule(l){9-11}",
         "Outcome & Design & Bias & SE/SD & Cov. & Bias & SE/SD & Cov. & Bias & SE/SD & Cov. \\\\", "\\midrule")
 gb_rows <- list()
@@ -161,7 +161,7 @@ for (i in seq_len(nrow(gb_cells))) {
   first <- i == 1L || gb_cells$outcome[i] != gb_cells$outcome[i - 1L]
   if (first && i > 1L) t6 <- c(t6, "\\addlinespace")
   t6 <- c(t6, sprintf("%s & %s (\\texttt{%s}) & %s \\\\", if (first) c(correct = "Additive", wrong = "Nonlinear")[[gb_cells$outcome[i]]] else "",
-                      if (gb_cells$mech[i] == "ST") "Sampled" else paste("Generated,", floor_lab(gb_cells$delta[i])), id,
+                      if (gb_cells$mech[i] == "ST") "Recorded" else paste("Generated,", floor_lab(gb_cells$delta[i])), id,
                       paste(cellsk, collapse = " & ")))
   for (k in names(gb_keys))
     gb_rows[[length(gb_rows) + 1L]] <- data.frame(cell_id = id, mech = gb_cells$mech[i], delta = gb_cells$delta[i], outcome = gb_cells$outcome[i],

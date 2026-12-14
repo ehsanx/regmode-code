@@ -17,9 +17,9 @@ cells <- read.csv(file.path(opt$`in`, "cells.csv"), stringsAsFactors = FALSE)
 rec   <- read_csv_gz(file.path(opt$`in`, "records_crossfit.csv.gz"))
 
 CELL_ORDER <- c("cf_ST_fine", "cf_GT05_fine", "cf_ST_k006")
-CELL_LABEL <- c(cf_ST_fine   = "Sampled treatment, full resolution",
+CELL_LABEL <- c(cf_ST_fine   = "Recorded treatment, full resolution",
                 cf_GT05_fine = "Generated treatment (floor 0.05), full resolution",
-                cf_ST_k006   = "Sampled treatment, six strata")
+                cf_ST_k006   = "Recorded treatment, six strata")
 ARMS <- data.frame(
   key    = c("tmle_sl", "tmle_cf", "aipw_sl", "aipw_cf", "tmle_glm"),
   family = c("TMLE", "TMLE", "AIPW", "AIPW", "TMLE, logistic"),
@@ -165,7 +165,7 @@ curve_panel <- function(id, main) {
   mtext(main, side = 3, line = 0.5, adj = 0, cex = 0.82, font = 2)
   mtext("design truth", side = 3, at = truth, line = -0.9, cex = 0.66, col = "grey35")
 }
-curve_panel("cf_ST_fine", "A. Sampled treatment, full resolution")
+curve_panel("cf_ST_fine", "A. Recorded treatment, full resolution")
 curve_panel("cf_GT05_fine", "B. Generated treatment (floor 0.05), full resolution")
 par(mar = c(0, 0, 0, 0)); plot.new()
 legend("center", horiz = TRUE, bty = "n", cex = 0.92, lwd = c(1.6, 1.1, 1.6, 1.1, 1.1), lty = c(1, 2, 1, 2, 3), xpd = NA,
@@ -199,7 +199,7 @@ draw_panel <- function(value, lo, hi, ylim, ylab, ref, main, yat, ylabels = yat)
       arrows(j + xoff[[pr[1]]] + 0.035, value[w1], j + xoff[[pr[2]]] - 0.035, value[w2],
              length = 0.05, col = "grey45", lwd = 0.9)
   }
-  mtext(c("Sampled treatment", "Generated treatment", "Sampled treatment"), side = 1, at = 1:3,
+  mtext(c("Recorded treatment", "Generated treatment", "Recorded treatment"), side = 1, at = 1:3,
         line = 0.55, cex = 0.74)
   mtext(c("full resolution", "full resolution", "six strata"), side = 1, at = 1:3, line = 1.6, cex = 0.74)
   mtext(c("", "floor 0.05", ""), side = 1, at = 1:3, line = 2.65, cex = 0.74)
@@ -248,8 +248,8 @@ sup <- c(
   " & & (MCSE) & (MCSE) & & (MCSE) & (MCSE) & above & empirical SD \\\\", "\\midrule")
 arm_lab <- c(tmle_sl = "TMLE, in-sample", tmle_cf = "TMLE, out-of-fold", aipw_sl = "AIPW, in-sample",
              aipw_cf = "AIPW, out-of-fold", tmle_glm = "TMLE, logistic")
-cell_long <- c(cf_ST_fine = "Sampled treatment, full resolution", cf_GT05_fine = "Generated treatment (floor 0.05), full resolution",
-               cf_ST_k006 = "Sampled treatment, six strata")
+cell_long <- c(cf_ST_fine = "Recorded treatment, full resolution", cf_GT05_fine = "Generated treatment (floor 0.05), full resolution",
+               cf_ST_k006 = "Recorded treatment, six strata")
 for (id in CELL_ORDER) {
   sup <- c(sup, sprintf("\\multicolumn{9}{@{}l}{\\emph{%s} (\\texttt{%s})} \\\\", cell_long[[id]], gsub("_", "\\_", id, fixed = TRUE)))
   for (k in ARMS$key) {

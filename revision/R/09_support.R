@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Support display: how much of the sampled-treatment law consists of covariate profiles observed
+# Support display: how much of the recorded-treatment law consists of covariate profiles observed
 # under one treatment only, the resulting identification interval, and interval coverage as the
 # covariate resolution of the design increases.
 #
@@ -49,7 +49,7 @@ write_csv_plain(pairs, file.path(opt$out, "support_paired.csv"))
 klab <- function(K) ifelse(is.infinite(K), "Full", as.character(K))
 tt <- c("\\begin{tabular}{@{}lccccccccc@{}}", "\\toprule",
         " & & & Smallest & & & \\multicolumn{4}{c}{Super Learner coverage (\\%)} \\\\", "\\cmidrule(l){7-10}",
-        " & & & treated & Design & Identification & \\multicolumn{2}{c}{Sampled treatment} & \\multicolumn{2}{c}{Generated treatment} \\\\",
+        " & & & treated & Design & Identification & \\multicolumn{2}{c}{Recorded treatment} & \\multicolumn{2}{c}{Generated treatment} \\\\",
         "\\cmidrule(lr){7-8}\\cmidrule(l){9-10}",
         "Design & Profiles & $\\pi_{S}$ & fraction & truth & interval & TMLE & AIPW & TMLE & AIPW \\\\", "\\midrule")
 for (i in seq_len(nrow(tab))) {
@@ -65,7 +65,7 @@ tt <- c(tt, "\\bottomrule", "\\end{tabular}")
 write_lines(tt, file.path(opt$out, "table_support.tex"))
 
 tp <- c("\\begin{tabular}{@{}lrrrrrr@{}}", "\\toprule",
-        " & \\multicolumn{3}{c}{Sampled treatment} & \\multicolumn{3}{c}{Generated treatment} \\\\",
+        " & \\multicolumn{3}{c}{Recorded treatment} & \\multicolumn{3}{c}{Generated treatment} \\\\",
         "\\cmidrule(lr){2-4}\\cmidrule(l){5-7}",
         "Resolution & Pairs & Difference (MCSE) & Logistic & Pairs & Difference (MCSE) & Logistic \\\\",
         " & & pp & \\% ($J$) & & pp & \\% ($J$) \\\\", "\\midrule")
@@ -97,7 +97,7 @@ mass_lab <- vapply(tab$single_treatment_mass, function(m)
 text(x, pmax(tab$id_upper, tab$truth) + 0.055, mass_lab, cex = 0.82)
 legend("bottomleft", bty = "n", cex = 0.85, pch = c(22, 23), pt.bg = c("grey75", "black"), col = c("grey40", "black"), pt.cex = c(1.5, 0.95),
        legend = c("Identification interval", "Design truth"))
-mtext("A. What the sampled-treatment law identifies", side = 3, adj = 0, line = 0.6, font = 2, cex = 0.95)
+mtext("A. What the recorded-treatment law identifies", side = 3, adj = 0, line = 0.6, font = 2, cex = 0.95)
 mtext("Percentages: mass of single-treatment profiles", side = 1, line = 3.5, cex = 0.8, col = "grey30")
 
 plot(NA, xlim = c(0.6, nrow(tab) + 0.4), ylim = c(20, 100), xaxt = "n", bty = "l", xlab = "", ylab = "Coverage of nominal 95% intervals (%)")
@@ -113,7 +113,7 @@ points(x + 0.1, 100 * tab$cov_tmle_sl_GT, pch = 21, bg = "white", col = "grey20"
 seg(x - 0.1, 100 * tab$cov_tmle_sl_ST, "black"); ci(x - 0.1, tab$cov_tmle_sl_ST, tab$mcse_tmle_sl_ST, "black")
 points(x - 0.1, 100 * tab$cov_tmle_sl_ST, pch = 16, col = "black", cex = 1.25)
 legend("bottomleft", bty = "n", cex = 0.85, pch = c(16, 21), pt.bg = "white", col = c("black", "grey20"), pt.lwd = 1.3,
-       legend = c("Sampled treatment", "Generated treatment, floor 0.05"))
+       legend = c("Recorded treatment", "Generated treatment, floor 0.05"))
 mtext("B. Coverage of TMLE with super learner", side = 3, adj = 0, line = 0.6, font = 2, cex = 0.95)
 invisible(dev.off())
 
@@ -145,7 +145,7 @@ drow <- function(label, q, expected = NA) {
 }
 ex <- function(q) as.numeric(dup$mean[dup$quantity == q])
 td <- c("\\begin{tabular}{@{}>{\\raggedright\\arraybackslash}p{0.44\\linewidth}rrr@{}}", "\\toprule",
-        "Rows (\\%) & Sampled treatment & Generated treatment & Reference \\\\", "\\midrule",
+        "Rows (\\%) & Recorded treatment & Generated treatment & Reference \\\\", "\\midrule",
         drow("whose patient appears more than once in the dataset", "dup_any", ex("dup_any_expected")),
         drow("with a copy of their patient in the training rows, folds stratified on treatment", "seen_trt_folds", ex("seen_in_training_expected_4588_draws")),
         drow("with a copy of their patient in the training rows, folds stratified on outcome", "seen_out_folds", ex("seen_in_training_expected_4588_draws")),

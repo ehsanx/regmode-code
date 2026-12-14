@@ -42,3 +42,35 @@ def("gfReduction",f((Ee$aipw[2]-Ee$low[2])/5,1),"group_bounds.csv","B AIPW minus
 def("gfContraction",f((Ee$low[2]-Ee$tmle[2]-Ee$high[3]+Ee$tmle[3])/5,1),"group_bounds.csv","B lower gap minus C upper gap")
 def("gfBestGain",f(100*(Pe$peak[2]-Pe$coverage[2]),1),"group_peaks.csv","TMLE common row-wise peak minus chosen coverage")
 def("gfTarget",f(100*TR$truth_recomputed[1],2),"design/design_truths.csv","first additive target times 100")
+
+# Monte Carlo limits and contrasts quoted in the text.
+It <- gread("interaction"); Pr <- gread("paired"); Bt <- gread("boot")
+Ft <- gread("fits")
+for (k in c("tmle","aipw")) {
+  ab <- toupper(substr(k,1,1))
+  add_group(paste0(ab,"Interaction"),"interaction",It,It$measure==k,"ST_minus_GT")
+  w <- U$design=="ST" & U$estimator==k & U$arm=="C"
+  n <- U$n_cov[w]; hits <- n-U$miss_above[w]-U$miss_below[w]
+  ci <- binom.test(hits,n)$conf.int
+  for (q in 1:2) def(paste0("gf",ab,c("Lower","Upper")[q]),f(100*ci[q],1),
+                    "group_performance_by_arm.csv",paste("data row",which(w),"exact binomial 95% limit",q))
+}
+for (j in c("lower","upper","change")) add_group(paste0("Boot",j),"boot",Bt,
+   Bt$design=="ST" & Bt$estimator=="aipw" & Bt$measure=="RMSE",j,1,3)
+for (j in c("diff","mcse")) add_group(paste0("Gap",j),"paired",Pr,Pr$design=="ST",j,1,if(j=="diff") 1 else 2)
+for (a in c("B","C")) {
+  w <- Ft$arm==a & Ft$design=="ST"
+  add_group(paste0(a,"Spread"),"fits",Ft,w,"sd",1,2)
+  add_group(paste0(a,"Gap"),"fits",Ft,w,"diff",-1,1)
+  for (k in c("tmle","aipw")) {
+    w2 <- U$arm==a & U$estimator==k
+    def(paste0("gf",a,toupper(substr(k,1,1)),"Rules"),
+        f(100*(U$coverage[w2 & U$design=="GT"]-U$coverage[w2 & U$design=="ST"]),1),
+        "group_performance_by_arm.csv",paste(a,k,"GT minus ST coverage times 100"))
+  }
+}
+w <- Di$diagnostic=="treatment"
+def("gfLossContrast",f(Di$change[w & Di$design=="ST"]-Di$change[w & Di$design=="GT"],5),
+    "group_prediction.csv","treatment change ST minus GT")
+def("gfLossError",f(sqrt(sum(Di$mcse[w]^2)),5),"group_prediction.csv","treatment change MCSE by quadrature")
+add_group("TBshared","peaks",Pe,Pe$estimator=="tmle" & Pe$arm=="B","shared",100)

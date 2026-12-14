@@ -59,7 +59,7 @@ write_csv_plain(paired, file.path(opt$out, "display2_paired_rmse.csv"))
 # ---- main-text table: RMSE (pp) / coverage (%) -----------------------------------------------
 g <- function(id, key, v) perf_tab[[v]][perf_tab$cell_id == id & perf_tab$key == key]
 tab <- c("\\begin{tabular}{@{}lcccc@{}}", "\\toprule",
-         " & \\multicolumn{2}{c}{Sampled treatment (ST)} & \\multicolumn{2}{c}{Generated treatment (GT), floor 0.05} \\\\",
+         " & \\multicolumn{2}{c}{Recorded treatment (ST)} & \\multicolumn{2}{c}{Generated treatment (GT), floor 0.05} \\\\",
          "\\cmidrule(lr){2-3}\\cmidrule(l){4-5}",
          "Estimator & Additive (c01) & Nonlinear (c02) & Additive (c05) & Nonlinear (c10) \\\\",
          "\\midrule")
@@ -74,7 +74,7 @@ tab <- c(tab, "\\midrule",
 write_lines(tab, file.path(opt$out, "table_display2.tex"))
 
 # ---- supplement table: bias, SD, RMSE, coverage with MCSEs and denominators --------------------
-CELL_LONG <- c(c01 = "Sampled treatment, additive outcome model", c02 = "Sampled treatment, nonlinear outcome model",
+CELL_LONG <- c(c01 = "Recorded treatment, additive outcome model", c02 = "Recorded treatment, nonlinear outcome model",
                c05 = "Generated treatment (floor 0.05), additive outcome model",
                c10 = "Generated treatment (floor 0.05), nonlinear outcome model")
 group_row <- function(id, ncol) sprintf("\\multicolumn{%d}{@{}l}{\\emph{%s} (\\texttt{%s})} \\\\", ncol, CELL_LONG[[id]], id)
@@ -134,7 +134,7 @@ panel <- function(id_add, id_non, main, show_labels) {
   }
   mtext(main, side = 3, line = 0.5, adj = 0, cex = 0.82, font = 2)
 }
-panel("c01", "c02", "A. Sampled treatment", TRUE)
+panel("c01", "c02", "A. Recorded treatment", TRUE)
 panel("c05", "c10", "B. Generated treatment, floor 0.05", FALSE)
 legend("bottomright", bty = "n", cex = 0.9, pch = c(16, 2), col = c("#0072B2", "#D55E00"), pt.cex = c(1.4, 1.25),
        pt.lwd = 1.5, legend = c("Additive outcome", "Nonlinear outcome"), inset = c(0.01, 0.03))
