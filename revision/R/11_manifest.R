@@ -55,6 +55,25 @@ revision_id <- if (have_git) rev_full else if (exported) export_id else "unknown
 state  <- if (!have_git && exported) "git archive (source commit only)" else if (!have_git) "not a git checkout" else if (length(dirty)) sprintf("%d uncommitted change(s) in revision/, engine/, data-raw/ or output/results/", length(dirty)) else "clean"
 
 # ---- files -----------------------------------------------------------------------------------------
+if (!have_git && exported) branch <- paste("export",substr(export_id,1,10))
+# Check every distributed production component against the release, including
+# the engine in its canonical location and the preserved pre-run protocol.
+release_dir <- file.path(revision_dir(),"grouped")
+lines <- readLines(file.path(release_dir,"SHA256SUMS"))
+paths <- substring(lines,67)
+files <- file.path(release_dir,paths)
+engine <- startsWith(paths,"engine/")
+files[engine] <- file.path(root,paths[engine])
+files[paths=="PROTOCOL.md"] <- file.path(revision_dir(),"experiment","PROTOCOL.md")
+provided <- file.exists(files)
+required <- c("PROTOCOL.md","R/00_common.R","R/config.R","R/engine_ids.R","R/folds.R",
+              "R/summaries.R","aggregate.R","data/replay.csv","data/source.txt",
+              "engine/estimators.R","engine/regular_plasmode.R","engine/sl_nuisance.R","worker.R")
+stopifnot(!anyDuplicated(paths),all(required %in% paths[provided]))
+verified <- vapply(files[provided],function(f) content_hash(f)[["sha256"]],"")
+stopifnot(all(verified==substr(lines[provided],1,64)))
+write_csv_plain(data.frame(component=paths,sha256=substr(lines,1,64),
+  checked=provided),file.path(opt$out,"production_sources.csv"))
 own <- c("MANIFEST.csv", "build_info.csv", "provenance.tex")
 norm <- function(p) normalizePath(p, winslash = "/", mustWork = TRUE)
 in_dir <- norm(opt$`in`); out_dir <- norm(opt$out); rev_dir <- norm(revision_dir())

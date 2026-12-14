@@ -45,7 +45,8 @@ tab <- c("\\begin{tabular}{@{}llllrrrrr@{}}", "\\toprule",
          "Cell & Treatment & Outcome & Strata & $\\eta$ & $\\psi^{*}$ & Chunks & Datasets & Complete \\\\", "\\midrule")
 for (i in seq_len(nrow(cl))) {
   if (i > 1 && cl$experiment[i] != cl$experiment[i - 1]) tab <- c(tab, "\\midrule")
-  tab <- c(tab, sprintf("\\texttt{%s} & %s & %s & %s & %s & %s & %d & %s & %s \\\\",
+  tab <- c(tab, sprintf("\\hyperref[cell:%s]{\\texttt{%s}} & %s & %s & %s & %s & %s & %d & %s & %s \\\\",
+                        cl$cell_id[i],
                         gsub("_", "\\_", cl$cell_id[i], fixed = TRUE), design_label(cl$mech[i], cl$delta[i]),
                         outcome_label(cl$outcome[i]), k_label(cl$coarsen_K[i]), formatC(cl$eta[i], format = "f", digits = 1),
                         num(cl$truth[i], 5), cl$n_chunks[i], format(cl$n_attempt[i], big.mark = ","), format(n_all[i], big.mark = ",")))
@@ -56,7 +57,7 @@ write_lines(tab, file.path(opt$out, "table_cells_supp.tex"))
 # ---- full grid (longtable): one block per cell --------------------------------------------------
 pp <- function(x, d = 2) tex_minus(formatC(100 * x, format = "f", digits = d))
 lt <- c("\\begin{longtable}{@{}lrrrrrrrr@{}}",
-        "\\caption{Performance of every estimator in every cell. Bias, empirical standard deviation (SD) and root mean squared error (RMSE) are in percentage points, with Monte Carlo standard errors in parentheses. $n$ is the number of simulated datasets with a finite point estimate; coverage uses datasets that also have a finite standard error ($n_{\\mathrm{CI}}$). SE/SD is the root mean square of the reported standard errors divided by the empirical SD. Lo/Hi count intervals lying entirely below or above $\\psi^{*}$.}\\label{tab:grid}\\\\",
+        "\\caption{Performance of every estimator in every cell. Bias, empirical standard deviation (SD) and root mean squared error (RMSE) are in percentage points, with Monte Carlo standard errors in parentheses. $n$ is the number of simulated datasets with a finite point estimate. Coverage uses datasets that also have a finite standard error ($n_{\\mathrm{CI}}$). SE/SD is the root mean square of the reported standard errors divided by the empirical SD. Lo/Hi count intervals lying entirely below or above $\\psi^{*}$.}\\label{tab:grid}\\\\",
         "\\toprule", "Estimator & $n$ & Bias & SD & RMSE & SE/SD & $n_{\\mathrm{CI}}$ & Coverage, \\% & Lo/Hi \\\\", "\\midrule", "\\endfirsthead",
         "\\toprule", "Estimator & $n$ & Bias & SD & RMSE & SE/SD & $n_{\\mathrm{CI}}$ & Coverage, \\% & Lo/Hi \\\\", "\\midrule", "\\endhead",
         "\\midrule \\multicolumn{9}{r}{\\emph{continued}} \\\\", "\\endfoot", "\\bottomrule", "\\endlastfoot")
@@ -64,7 +65,8 @@ key_order <- names(EST_PAPER)
 for (i in seq_len(nrow(cl))) {
   p <- perf_all[perf_all$cell_id == cl$cell_id[i], ]; p <- p[order(match(p$key, key_order)), ]
   res <- if (is.na(cl$coarsen_K[i]) || is.infinite(cl$coarsen_K[i])) "full resolution" else sprintf("%s propensity strata", k_label(cl$coarsen_K[i]))
-  head <- sprintf("\\multicolumn{9}{@{}l}{\\textbf{\\texttt{%s}}: %s treatment, %s outcome, %s%s; $\\psi^{*} = %s$; %s datasets} \\\\",
+  head <- sprintf("\\multicolumn{9}{@{}l}{\\phantomsection\\label{cell:%s}\\textbf{\\texttt{%s}}\\quad %s treatment, %s outcome, %s%s, $\\psi^{*} = %s$, %s datasets} \\\\",
+                  cl$cell_id[i],
                   gsub("_", "\\_", cl$cell_id[i], fixed = TRUE), tolower(design_label(cl$mech[i], cl$delta[i])),
                   tolower(outcome_label(cl$outcome[i])), res,
                   if (cl$eta[i] != 1) sprintf(", $\\eta = %s$", formatC(cl$eta[i], format = "f", digits = 1)) else "",
@@ -79,6 +81,7 @@ for (i in seq_len(nrow(cl))) {
                         if (has_ci) num(q$se_ratio, 2) else "--", if (has_ci) as.character(q$n_cov) else "--",
                         if (has_ci) sprintf("%s (%s)", pct(q$coverage), pct(q$mcse_cov)) else "--",
                         if (has_ci) sprintf("%d/%d", q$miss_below, q$miss_above) else "--"))
+    if (j < nrow(p)) lt <- c(lt, "\\nopagebreak")
   }
 }
 lt <- c(lt, "\\end{longtable}")

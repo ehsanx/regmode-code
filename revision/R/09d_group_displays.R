@@ -16,37 +16,48 @@ cv <- S$paired_coverage_contrasts
 primary <- subset(cv,contrast=="C minus B")
 it <- S$interaction
 pf <- S$performance_by_arm
-emit("primary","llrrrr",c(span(6,"A. Coverage within each assignment rule"),
-  mkrow("Treatment","Estimator","Row-wise","Grouped","Change","95\\% MC limits"),
-  mkrow("","","(\\%)","(\\%)","pp (MCSE)","(pp)"),mid,
+emit("primary","llrrrrr",c(span(7,"A. Coverage within each treatment rule"),
+  mkrow("Treatment","Method","B","C","Gained/lost","Change","95\\% MC limits"),
+  mkrow("","","(\\%)","(\\%)","(pairs)","pp (MCSE)","(pp)"),mid,
   with(primary,mkrow(dm(design),toupper(estimator),fmt(second_pct),fmt(first_pct),
-                     pm(difference,mcse),range_text(conservative_lo,conservative_hi))),
-  mid,span(6,"B. Difference in changes, recorded minus generated (pp)"),
-  with(it,mkrow("",toupper(measure),"","",pm(ST_minus_GT,mcse),range_text(conservative_lo,conservative_hi)))))
-emit("hybrid","llrrrr",c(mkrow("","", "\\multicolumn{2}{c}{Row-wise estimate}",
-                            "\\multicolumn{2}{c}{Grouped estimate}"),
+                     paste(first_only,second_only,sep="/"),pm(difference,mcse),range_text(conservative_lo,conservative_hi))),
+  mid,span(7,"B. Difference of changes, recorded minus generated (pp)"),
+  with(it,mkrow("",toupper(measure),"","","",pm(ST_minus_GT,mcse),range_text(conservative_lo,conservative_hi)))))
+emit("accuracy","llrrrrrr",c(
+  mkrow("Treatment","Method","Larger SE","Smaller error","Improved/gains","Width B","Width C","SD widths B/C"),mid,
+  with(Acc,mkrow(dm(design),toupper(estimator),larger_se,smaller_error,paste(better_gains,gains,sep="/"),
+                 fmt(width_B_pp,3),fmt(width_C_pp,3),paste(fmt(100*shared_B),fmt(100*shared_C),sep="/")))))
+exchange <- function(v) with(v,mkrow(dm(design),toupper(estimator),paste(from,"$\\to$",to),
+                          gained,lost,discordant,pm(change_pp,mcse_pp)))
+for (all_rules in c(FALSE,TRUE)) {
+ emit(if(all_rules) "exchanges" else "exchange","lllrrrr",c(
+   mkrow("Rule","Method","Switch","Gained","Lost","Changed","pp (MCSE)"),mid,
+   exchange(if(all_rules) Xchg else subset(Xchg,design=="ST"))))
+}
+emit("hybrid","llrrrr",c(mkrow("","", "\\multicolumn{2}{c}{Common row-wise estimate}",
+                            "\\multicolumn{2}{c}{Patient-grouped estimate}"),
    "\\cmidrule(lr){3-4}\\cmidrule(l){5-6}",
    mkrow("Treatment","Estimator","Row SE","Group SE","Row SE","Group SE"),mid,
    with(H,mkrow(dm(design),toupper(estimator),fmt(100*BB),fmt(100*BC),fmt(100*CB),fmt(100*CC)))))
 emit("all","lllrrrrrrr",c(mkrow("Rule","Fit","Method","Bias","SD","RMS SE","Ratio","RMSE","Cover","Below/above"),mid,
- with(pf,mkrow(design,arm,toupper(estimator),sg(100*bias,3),fmt(100*emp_sd,3),fmt(100*rms_se,3),
+ with(pf,mkrow(dm(design),arm,toupper(estimator),sg(100*bias,3),fmt(100*emp_sd,3),fmt(100*rms_se,3),
           fmt(se_ratio,3),fmt(100*rmse,3),fmt(100*coverage),paste(miss_below,miss_above,sep="/")))))
 emit("contrasts","lllrrrl",c(mkrow("Rule","Method","Change","Gained","Lost","pp (MCSE)","95\\% MC limits"),mid,
- with(cv,mkrow(design,toupper(estimator),sub(" minus "," vs ",contrast),first_only,second_only,
+ with(cv,mkrow(dm(design),toupper(estimator),sub(" minus "," vs ",contrast),first_only,second_only,
                 pm(difference,mcse),range_text(conservative_lo,conservative_hi)))))
 emit("bootstrap","llrrrrrr",c(mkrow("Rule","Method","SD change","MCSE","95\\% limits","RMSE change","MCSE","95\\% limits"),mid,
  do.call(c,lapply(seq(1,nrow(Tboot),2),function(i){
  u=Tboot[i:(i+1),]; cells=function(j) with(u[j,],mkrow(sg(change,3),fmt(mcse,3),range_text(lower,upper,3)))
  paste(dm(u$design[1]),toupper(u$estimator[1]),sub(" \\\\\\\\$","",cells(1)),cells(2),sep=" & ")}))))
-emit("peaks","llrrrrrrr",c(mkrow("Method","Fit","Target","Max. count","Max. \\%","Upper","SD width","Average","Wide"),mid,
+emit("peaks","llrrrrrrr",c(mkrow("Method","Fit","At target","Max. count","Max. \\%","Upper","SD width","Average","Wide"),mid,
  with(P,mkrow(toupper(estimator),arm,fmt(100*coverage),K,fmt(100*peak),fmt(100*upper),fmt(100*shared),fmt(100*area,2),wide))))
 emit("bounds","llrrrrrr",c(mkrow("Rule","Fit","TMLE","AIPW","Min. count","Max. count","Min. gap","Max. gap"),mid,
- with(E,mkrow(design,arm,fmt(tmle/5),fmt(aipw/5),low,high,sg((low-tmle)/5),sg((high-tmle)/5)))))
+ with(E,mkrow(dm(design),arm,fmt(tmle/5),fmt(aipw/5),low,high,sg((low-tmle)/5),sg((high-tmle)/5)))))
 emit("fits","llrrrrrr",c(mkrow("Rule","Fit","Treated","Untreated","$R^2$","SD gap","SD residual","Coverage gap (MCSE)"),mid,
- with(F,mkrow(design,arm,sg(treated,3),sg(untreated,3),fmt(r2,3),fmt(sd,3),fmt(residual,3),pm(diff,mcse)))))
+ with(F,mkrow(dm(design),arm,sg(treated,3),sg(untreated,3),fmt(r2,3),fmt(sd,3),fmt(residual,3),pm(-diff,mcse)))))
 emit("warnings","llrrrr",c(mkrow("Rule","Fit","Rank","Extreme","Convergence","Learner errors"),mid,
  with(W,mkrow(dm(design),arm,rank,extreme,convergence,0)),mid,
- mkrow("Rule","Method","Clean pairs","Covered B","Covered C","pp (MCSE)"),mid,
+ mkrow("Rule","Method","No rank flag","Covered B","Covered C","pp (MCSE)"),mid,
  with(Rsub,mkrow(dm(design),toupper(estimator),n,B,C,pm(diff,mcse)))))
 dig <- function(d,a) {
  x=getfit(d,a)
@@ -93,4 +104,34 @@ mix=data.frame(label=c("Observed B","Mixture","Observed C","Smooth propensity"),
  extreme=c(D$B[4],100*M$extreme[2],D$C[4],100*M$extreme[1]))
 emit("mixture","lrrrr",c(mkrow("Prediction","Received","Brier","Log loss","Extreme (\\%)"),mid,
  with(mix,mkrow(label,fmt(received,4),fmt(brier,4),fmt(loss,4),fmt(extreme,2)))))
+write_result(mix,"calibration")
+res <- read.csv(out("support_table.csv"))
+paired_support <- subset(read.csv(out("support_paired.csv")),design=="ST" & fit=="sl")
+stopifnot(all(paired_support$K==res$K),all(paired_support$n_pairs==1000))
+emit("resolution","lrrrrrrrr",c(
+ mkrow("","Target","Single","Min.","\\multicolumn{2}{c}{Recorded (\\%)}","\\multicolumn{2}{c}{Generated (\\%)}","Gap"),
+ mkrow("Profiles","RD","mass","treated","TMLE","AIPW","TMLE","AIPW","pp (MCSE)"),mid,
+ with(res,mkrow(ifelse(is.finite(K),K,"Full"),fmt(truth,4),fmt(single_treatment_mass,3),
+ fmt(smallest_treated_fraction,3),fmt(100*cov_tmle_sl_ST),fmt(100*cov_aipw_sl_ST),
+ fmt(100*cov_tmle_sl_GT),fmt(100*cov_aipw_sl_GT),
+ pm(100*(cov_aipw_sl_ST-cov_tmle_sl_ST),100*paired_support$mcse,1,1)))))
+cl <- subset(read.csv(out("clipping_table.csv")),outcome=="correct")
+tm <- subset(read.csv(out("tmle_bounds.csv")),outcome=="correct" & mech=="GT")
+ip <- subset(read.csv(out("ipw_check_comparison.csv")),outcome=="correct")
+cols <- lapply(sort(unique(tm$analyst_bound)),function(l) {
+ z <- subset(tm,analyst_bound==l)
+ stopifnot(all(z$n_cov==1000),all(z$delta==cl$floor[-1]))
+ c("--",fmt(100*z$coverage))
+})
+stopifnot(all(ip$floor==cl$floor[-1]))
+ipcell <- function(t,s) paste0(sg(100*t,3)," (",fmt(100*s,3),")")
+emit("floor","lrrrrrrr",c(
+ mkrow("","\\multicolumn{2}{c}{Profiles}","One-row","IPW","\\multicolumn{3}{c}{TMLE coverage (\\%)}"),
+ mkrow("$\\delta$","Raised","Lowered","TV","limit","$\\ell=.01$","$.025$","$.10$"),mid,
+ with(cl,mkrow(fmt(floor,2),n_below_floor,n_above_ceiling,fmt(tv_from_unclipped,5),sg(100*limit_bias_ipw,3),
+              cols[[1]],cols[[2]],cols[[3]]))))
+emit("validation","lrrrrrr",c(
+ mkrow("$\\delta$","IPW limit","Archive","$J$","Follow-up","$J$","Large sample"),mid,
+ with(ip,mkrow(fmt(floor,2),sg(100*limit_bias,3),ipcell(archived_bias,archived_mcse),
+ archived_n,ipcell(new_bias,new_mcse),new_n,ipcell(large_m_bias,large_m_mcse)))))
 source(file.path(revision_dir(),"R","09e_group_figure.R"))

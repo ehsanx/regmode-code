@@ -12,7 +12,7 @@ source(file.path(release,"R","summaries.R"))
 manifest <- get_input("manifest")
 TRUTH <- manifest$truths
 ARMS <- c("A","B","C")
-stopifnot(nrow(manifest)==1,manifest$release==sha256_file(file.path(release,"SHA256SUMS")),
+stopifnot(nrow(manifest)==1,manifest$release==content_hash(file.path(release,"SHA256SUMS"))[["sha256"]],
           manifest$code==readLines(file.path(release,"data","source.txt"),n=1L),manifest$bound==.025,
           manifest$GT_floor==.05,manifest$datasets_per_design==500,manifest$chunk_count==32,
           abs(TRUTH-.13046340616482865)<1e-14,nrow(get_input("chunks"))==32)
@@ -124,5 +124,6 @@ stopifnot(all(V$rank==67),all(abs(V$corrected-V$naive-V$covtwice-V$extra)<1e-11)
           all(abs(V$r-sqrt(V$naive/V$corrected))<1e-10),abs(V$r[5]-1)<1e-10,abs(V$r[6]-1.02214)<1e-5,
           abs(M$received[2]-mean(b$g_observed_arm_mean))<1e-9,
           max(N$qscore,N$gscore)<1e-7,round(lambda$brier,3)==.644,round(lambda$received,3)==.654)
+source(file.path(revision_dir(),"R","09f_pairs.R"))
 source(file.path(revision_dir(),"R","09c_checks.R"))
 source(file.path(revision_dir(),"R","09d_group_displays.R"))

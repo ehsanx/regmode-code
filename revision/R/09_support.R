@@ -73,7 +73,7 @@ pair_cells <- function(k, m) {
   d <- pairs[pairs$K == k & pairs$design == m, ]
   stopifnot(nrow(d) == 1L)
   sprintf("%s & %s (%s) & %s (%s)", format(d$n_pairs, big.mark = ","),
-          tex_minus(snum(100*d$tmle_minus_aipw, 1)), num(100*d$mcse, 1),
+          tex_minus(snum(-100*d$tmle_minus_aipw, 1)), num(100*d$mcse, 1),
           pct(d$logistic_cov), format(d$logistic_n, big.mark = ","))
 }
 for (k in tab$K) {

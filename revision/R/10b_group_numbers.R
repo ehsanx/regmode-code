@@ -74,3 +74,62 @@ def("gfLossContrast",f(Di$change[w & Di$design=="ST"]-Di$change[w & Di$design=="
     "group_prediction.csv","treatment change ST minus GT")
 def("gfLossError",f(sqrt(sum(Di$mcse[w]^2)),5),"group_prediction.csv","treatment change MCSE by quadrature")
 add_group("TBshared","peaks",Pe,Pe$estimator=="tmle" & Pe$arm=="B","shared",100)
+
+Ac <- gread("accuracy"); Ex <- gread("exchange"); Ri <- gread("ratio_interaction")
+for (k in c("tmle","aipw")) {
+  ab <- toupper(substr(k,1,1))
+  add_group(paste0(ab,"MC"),"interaction",It,It$measure==k,"mcse",1,2)
+  for (field in c("ST_minus_GT","mcse"))
+    add_group(paste0(ab,"Ratio",if(field=="mcse") "MC" else "Diff"),
+              "ratio_interaction",Ri,Ri$measure==k,field,1,3)
+  for (ds in c("ST","GT")) {
+    st <- paste0(if(ds=="ST") "R" else "G",ab)
+    for (field in c("n","larger_se","smaller_error","better_gains","gains","sd_BA_pp",
+                    "width_B_pp","width_C_pp","shared_B","shared_C")) {
+      shared <- startsWith(field,"shared")
+      add_group(paste0(st,gsub("_","",field)),"accuracy",Ac,Ac$design==ds & Ac$estimator==k,
+                field,if(shared) 100 else 1,
+                if(shared) 1 else if(startsWith(field,"width")) 3 else if(field=="sd_BA_pp") 2 else 0)
+    }
+  }
+}
+for (v in c("gained","lost","discordant")) add_group(paste0("Swap",v),"exchange",Ex,
+ Ex$design=="ST" & Ex$estimator=="aipw" & Ex$from=="BC" & Ex$to=="CC",v,1,0)
+for (j in c("first_only","second_only","difference"))
+  add_group(paste0("Ref",gsub("_","",j)),"paired_coverage_contrasts",Co,
+            Co$design=="ST" & Co$estimator=="tmle" & Co$contrast=="B minus A",j,1,if(j=="difference") 1 else 0)
+for (ds in c("ST","GT")) {
+  key <- if(ds=="ST") "R" else "G"
+  for(v in c("B","C")) for(m in c("patients","received","copy","tail","forestG"))
+    add_group(paste0(key,m,v,"Text"),"prediction",Di,Di$design==ds & Di$diagnostic==m,v,1,
+              switch(m,patients=0,received=3,copy=2,tail=3,forestG=1))
+  for(m in c("treatment","outcome"))
+    add_group(paste0(key,m,"Diff"),"prediction",Di,Di$design==ds & Di$diagnostic==m,"change",1,4)
+}
+for(j in c("lower","upper","change")) add_group(paste0("TBoot",j),"boot",Bt,
+   Bt$design=="ST" & Bt$estimator=="tmle" & Bt$measure=="RMSE",j,1,3)
+Wg <- gread("messages")
+for (j in names(Wg)) add_group(paste0("Warn",j),"messages",Wg,TRUE,j,1,0)
+Vg <- rd(opt$'in',"projection/variance.csv")
+for (j in c("naive","corrected","r")) def(paste0("gfExact",j),
+ f(Vg[[j]][Vg$scenario=="recorded_exact"],if(j=="r") 3 else 6),"projection/variance.csv",paste("recorded_exact",j))
+def("gfSeen",f(1-(1-1/coh_get("n"))^ntr,5),"design/design_cohort.csv","one minus training absence, t=4n/5")
+def("gfTruthExact",sprintf("%.17f",TR$truth_recomputed[1]),"design/design_truths.csv","c01 fixed risk difference")
+def("gfRefBias",spp(perf_get("c01","aipw","bias"),3),PA,"c01 in-sample parametric AIPW bias in pp")
+def("gfRefRatio",f(perf_get("c01","aipw","se_ratio"),3),PA,"c01 in-sample parametric AIPW RMS SE / SD")
+
+mix <- rd(opt$'in',"projection/mixture.csv")
+def("gfMix",f(mix$lambda[2],4),"projection/mixture.csv","mixture lambda, calibrated to B")
+for (method in c("tmle","aipw")) {
+  sub <- gread("sensitivity")
+  for (field in c("n","diff")) add_group(paste0("NoRank",toupper(substr(method,1,1)),field),
+    "sensitivity",sub,sub$estimator==method & sub$design=="ST",field,1,if(field=="n") 0 else 1)
+}
+for (field in c("n_est","coverage")) {
+ def(paste0("gfLog",gsub("_","",field)),
+     if(field=="coverage") pp(perf_get("c01","aipw",field),1) else perf_get("c01","aipw",field),
+     PA,paste("c01 logistic AIPW",field))
+}
+def("gfCoverSix",pp(perf_get("cf_ST_k006","tmle_cf","coverage"),1),PA,
+    "cf_ST_k006 both out-of-fold procedures")
+stopifnot(perf_get("cf_ST_k006","tmle_cf","coverage")==perf_get("cf_ST_k006","aipw_cf","coverage"))

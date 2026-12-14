@@ -10,7 +10,7 @@ authors:
     orcid: "https://orcid.org/0000-0002-0346-2871"
 preferred-citation:
   type: article
-  title: "Repeated patients, treatment assignment and confidence interval coverage for doubly robust estimators in plasmode simulations"
+  title: "Treatment assignment, patient grouping and confidence interval coverage in a plasmode simulation"
   authors:
     - family-names: Karim
       given-names: "M. Ehsan"

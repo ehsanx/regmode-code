@@ -29,7 +29,7 @@ local({
    values=c(u$B[i],u$C[i])
    segments(pos(values[1]),y-4,pos(values[2]),y+4,col=grey,lwd=1.3)
    mark(pos(values[1]),y-4,1);mark(pos(values[2]),y+4,2)
-   tx(base+c(170,238),y,fmt(values,c(1,4,4,2)[i]),size=.94)
+   tx(base+c(170,238),y,fmt(values,c(2,4,4,2)[i]),size=.94)
   }
  }
  rule(6,686,290,ink)
@@ -83,7 +83,27 @@ local({
     lines(rep(pos,each=3),as.vector(rbind(before,at,after))/5,lty=j,lwd=1.5,col=cols[j])
     points(pos[which.max(at)],max(at)/5,pch=16,cex=.75,col=cols[j])
    }
-   legend("topright",c("Row","Group"),col=cols,lty=1:2,lwd=1.5,bty="n",cex=.8)
+   legend("topright",c("B","C"),col=cols,lty=1:2,lwd=1.5,bty="n",cex=1.02)
  }
+ dev.off()
+})
+
+# Use distinguishable symbols and line styles even in black and white.
+local({
+ open_pdf(out("fig_floor.pdf"),6.65,2.62,9)
+ par(mfrow=c(1,2),mar=c(3,3.8,1.6,.6),mgp=c(1.85,.52,0),tcl=-.23,las=1)
+ labs <- fmt(cl$floor,2)
+ plot(1:6,100*cl$rows_touched,type="b",pch=16,bty="l",xaxt="n",
+      xlab="Design floor",ylab="Profiles moved (%)",main="Change to assignment",col="#075569")
+ axis(1,1:6,labs)
+ plot(1:6,100*cl$limit_bias_ipw,type="b",pch=1,lty=2,bty="l",xaxt="n",
+      ylim=c(-.16,.62),xlab="Design floor",ylab="IPW bias (risk pp)",main="Additive outcome")
+ axis(1,1:6,labs)
+ abline(h=0,col="grey75")
+ with(ip,{
+   segments(2:6,100*(archived_bias-1.96*archived_mcse),2:6,100*(archived_bias+1.96*archived_mcse),col="#075569")
+   points(2:6,100*archived_bias,pch=15,col="#075569")
+ })
+ legend("topleft",c("Limit","Archive"),pch=c(1,15),lty=c(2,NA),col=c("black","#075569"),bty="n",cex=.88)
  dev.off()
 })

@@ -72,4 +72,5 @@ if (file.exists(ma) && file.exists(mb)) {
   if (length(other)) cat("Rows that differ and are not figure files:\n  ", paste(other, collapse = "\n  "), "\n", sep = "")
   if (length(only)) cat("Rows in one manifest only:\n  ", paste(only, collapse = "\n  "), "\n", sep = "")
 }
-if (nrow(bad)) quit(status = 1L)
+if(!file.exists(ma) || !file.exists(mb) || length(only) ||
+   length(setdiff(other,paste0("output: ",meta))) || nrow(bad)) quit(status = 1L)

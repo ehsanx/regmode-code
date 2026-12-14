@@ -1,4 +1,4 @@
-# Repeated patients, treatment assignment and confidence interval coverage for doubly robust estimators in plasmode simulations
+# Treatment assignment, patient grouping and confidence interval coverage in a plasmode simulation
 
 This edition accompanies the comparison of common row-wise and patient-grouped folds. From the repository root run
 

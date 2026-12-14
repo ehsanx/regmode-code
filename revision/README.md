@@ -1,8 +1,8 @@
 # `revision/` — reproduction code for the coverage revision
 
-Companion to M. Ehsan Karim, *Repeated patients, treatment assignment and confidence interval coverage for doubly robust estimators in plasmode simulations*.
+Companion to M. Ehsan Karim, *Treatment assignment, patient grouping and confidence interval coverage in a plasmode simulation*.
 
-The supplied inputs rebuild the two principal tables, the diagnostic figure, the numerical supplement and the values used in the text. The manuscript supplies the illustrative schematic, recommendations, definitions and captions. The original simulation engine is unchanged.
+The supplied inputs rebuild the two numerical article tables, the diagnostic figure, both numerical supplements and the values used in the text. The manuscript supplies the illustrative schematic, recommendations, definitions and captions. The original simulation engine is unchanged.
 
 There are three separate paths. Only the first is needed to reproduce the paper.
 
@@ -29,12 +29,12 @@ needed, and nothing is downloaded. The build takes less than two minutes. The st
 |---|---|
 | `R/02_verify_summaries.R` | `verification_summaries.csv`: the shipped records reproduce every row of the published summary files `output/results/regmode_summary.csv` and `crossfit_summary.csv` |
 | `R/03_display1_crossfit.R` | within-dataset and between-design contrasts, interval coverage and maxima: `table_display1*.tex`, `fig_display1.pdf`, `fig_coverage_curve.pdf`, `display1_*.csv`, `coverage_curve*.csv` |
-| `R/03b_interval_widths.R` | Appendix F, panel B of the original row-wise comparison, reported SE and empirical SD contrasts with bootstrap uncertainty, normal reference and average coverage over the compatible interval |
+| `R/03b_interval_widths.R` | SI 2, panel B of the original row-wise comparison, reported SE and empirical SD contrasts with bootstrap uncertainty, normal reference and average coverage over the compatible interval |
 | `R/04_display2_rankings.R` | rankings under the two outcome models: `table_display2*.tex`, `fig_display2.pdf`, `display2_*.csv` |
 | `R/07_performance_all.R` | every estimator in every cell, with Monte Carlo standard errors: `performance_all.csv`, `failures*.csv`, `table_grid_supp.tex`, `table_cells_supp.tex`, `table_failures_supp.tex` |
 | `R/08_clipping.R` | propensity floor: `table_clipping*.tex`, `table_limits_supp.tex`, `table_ipwrow_supp.tex`, `table_ipwcheck_supp.tex`, `table_floorsweep_supp.tex`, `table_gbound_supp.tex`, `table_package_supp.tex`, `fig_clipping.pdf`, `clipping_table.csv`, `limits_vs_saved.csv`, `tmle_bounds.csv`, `ipw_check_comparison.csv` |
 | `R/09_support.R` | identification and covariate resolution; repeated patients: `table_support*.tex`, `table_duplicates_supp.tex`, `fig_support.pdf`, `support_table.csv`, `support_paired.csv`, `table_support_paired.tex` |
-| `R/09b_grouped.R` through `09e_group_figure.R` | Paired comparisons, algebra checks, group_*.csv, group_*.tex, fig_grouped.pdf and fig_group_peaks.pdf |
+| `R/09b_grouped.R` through `09f_pairs.R` | Paired comparisons, algebra checks, group_*.csv, group_*.tex, fig_grouped.pdf, fig_group_peaks.pdf and fig_floor.pdf |
 | `R/10_numbers.R` and `10b_group_numbers.R` | `numbers.tex` (generated LaTeX values used by the paper and supplement) and `numbers.csv` (macro, value, source file, selector) |
 | `R/11_manifest.R` | `MANIFEST.csv` (SHA-256 and size of every input, code and output file; text files are hashed with CR LF read as LF, so the values do not depend on how git checked the files out), `build_info.csv`, `provenance.tex` |
 
@@ -133,13 +133,31 @@ Run the ordinary build above. The [production guide](grouped/README.md) maps the
 
 | Location | Rebuild products |
 |---|---|
-| Figure 1 and Box 1 | The article source contains the hypothetical six draws and recommendations. |
-| Tables 1 and 2, Figure 2 | group_primary.tex, group_hybrid.tex and fig_grouped.pdf. Use group_paired_coverage_contrasts.csv, group_interaction.csv, group_hybrid.csv, group_prediction.csv and group_performance_by_arm.csv. |
-| Appendix A | group_mixture, group_nonlinear, group_variance, group_bounds and group_fits tables. The projection inputs are cohort aggregates. |
-| Appendices B–D | Methods, original cells, paired fits, prediction and uncertainty, using table_cells_supp and group_all, group_contrasts, group_prediction, group_bootstrap and group_warnings. |
-| Appendix E | Script 08, including the shared-seed check. |
-| Appendix F | Scripts 03 and 03b for the earlier comparisons. Use group_peaks.csv and fig_group_peaks.pdf from scripts 09b–09e for the six simultaneous limits and the curves in this edition. |
-| Appendices G–I | Script 09 for resolution, 04 and 07 for rankings and the full grid, and 11 for provenance. |
+| Figure 1, Table 1 and Box 1 | The article supplies the hypothetical example, literature comparison and recommendations. |
+| Tables 2 and 3, Figure 2 | group_primary.tex, group_hybrid.tex and fig_grouped.pdf. Data come from group_paired_coverage_contrasts, group_interaction, group_hybrid, group_prediction and group_performance_by_arm. |
+| SI 1 A and B | design inputs, group_all, group_contrasts, group_bootstrap, group_prediction and group_warnings |
+| SI 1 C and D | group_mixture, group_variance, group_accuracy, group_exchange, group_peaks, group_bounds and fig_group_peaks |
+| SI 1 E and F | group_nonlinear, group_resolution, group_floor, group_validation, fig_floor, production_sources, build_info and MANIFEST |
+| SI 2 | Scripts 03–04 and 07–09 produce the historical cells, full grid, failures, ranking contrasts, floor sweeps, calibration and resolution results. Use group_exchanges for both assignment rules and group_fits for the fluctuation regressions. |
+
+Script 09b sources 09f_pairs.R for complete paired diagnostics. In group_accuracy,
+width_B_pp and width_C_pp equal 3.92 times mean SE times 100. Shared widths use
+one empirical SD per procedure and rule. Those coverage fields are proportions
+without binomial SEs. Group_exchange shows the second state minus the first
+in pp, with both directions of discordance. The first letter selects the
+estimate, the second its SE. Group_gaps is AIPW minus TMLE coverage in pp.
+The legacy group_fits and group_paired CSV differences use the reverse order.
+The typeset coverage gaps reverse those old signs. Point regressions retain
+TMLE minus AIPW. The historical support_paired.tmle_minus_aipw is also reversed
+and multiplied by 100 in the new tables. These sign choices leave the inputs intact.
+
+The source marker in REVISION.txt identifies exported code independently of the
+enclosing Git directory. Script 11 checks the SHA-256 of each supplied production
+component against grouped/SHA256SUMS. Paths starting with engine/ refer to the
+repository root and PROTOCOL.md is in revision/experiment/. Text hashes normalize
+CRLF to LF. The checked flag in production_sources.csv excludes omitted items.
+The original production release identifier is the SHA-256 of the list itself.
+The companion commit and the production engine revision are separate identifiers.
 
 The six recorded-treatment procedures are TMLE and AIPW with fits A, B and C.
 Their maximum-coverage upper limits use a one-sided tail of 0.05/6 per procedure.
