@@ -29,13 +29,13 @@ needed, and nothing is downloaded. The build takes less than two minutes. The st
 |---|---|
 | `R/02_verify_summaries.R` | `verification_summaries.csv`: the shipped records reproduce every row of the published summary files `output/results/regmode_summary.csv` and `crossfit_summary.csv` |
 | `R/03_display1_crossfit.R` | within-dataset and between-design contrasts, interval coverage and maxima: `table_display1*.tex`, `fig_display1.pdf`, `fig_coverage_curve.pdf`, `display1_*.csv`, `coverage_curve*.csv` |
-| `R/03b_interval_widths.R` | Table 4B and Appendix F, reported SE and empirical SD contrasts with bootstrap uncertainty, normal reference and average coverage over the compatible interval |
+| `R/03b_interval_widths.R` | Appendix F, panel B of the original row-wise comparison, reported SE and empirical SD contrasts with bootstrap uncertainty, normal reference and average coverage over the compatible interval |
 | `R/04_display2_rankings.R` | rankings under the two outcome models: `table_display2*.tex`, `fig_display2.pdf`, `display2_*.csv` |
 | `R/07_performance_all.R` | every estimator in every cell, with Monte Carlo standard errors: `performance_all.csv`, `failures*.csv`, `table_grid_supp.tex`, `table_cells_supp.tex`, `table_failures_supp.tex` |
 | `R/08_clipping.R` | propensity floor: `table_clipping*.tex`, `table_limits_supp.tex`, `table_ipwrow_supp.tex`, `table_ipwcheck_supp.tex`, `table_floorsweep_supp.tex`, `table_gbound_supp.tex`, `table_package_supp.tex`, `fig_clipping.pdf`, `clipping_table.csv`, `limits_vs_saved.csv`, `tmle_bounds.csv`, `ipw_check_comparison.csv` |
 | `R/09_support.R` | identification and covariate resolution; repeated patients: `table_support*.tex`, `table_duplicates_supp.tex`, `fig_support.pdf`, `support_table.csv`, `support_paired.csv`, `table_support_paired.tex` |
 | `R/09b_grouped.R` through `09e_group_figure.R` | Paired comparisons, algebra checks, group_*.csv, group_*.tex, fig_grouped.pdf and fig_group_peaks.pdf |
-| `R/10_numbers.R` and `10b_group_numbers.R` | `numbers.tex` (one LaTeX macro per number quoted in the text) and `numbers.csv` (macro, value, source file, selector) |
+| `R/10_numbers.R` and `10b_group_numbers.R` | `numbers.tex` (generated LaTeX values used by the paper and supplement) and `numbers.csv` (macro, value, source file, selector) |
 | `R/11_manifest.R` | `MANIFEST.csv` (SHA-256 and size of every input, code and output file; text files are hashed with CR LF read as LF, so the values do not depend on how git checked the files out), `build_info.csv`, `provenance.tex` |
 
 A number that cannot be derived from the inputs, or a statement in the text that the inputs no
@@ -129,25 +129,49 @@ Run the ordinary build above. The [production guide](grouped/README.md) maps the
   generated-treatment design (`delta`, `floor`) and the *bounds applied by an estimator* to its
   estimated propensity (`analyst`, `gbound`).
 
-## Interpreting and checking the new diagnostics
+## Locating the revised displays
 
-The original paired comparison and the post hoc coverage contrasts use the saved estimates and standard errors.
+| Location | Rebuild products |
+|---|---|
+| Figure 1 and Box 1 | The article source contains the hypothetical six draws and recommendations. |
+| Tables 1 and 2, Figure 2 | group_primary.tex, group_hybrid.tex and fig_grouped.pdf. Use group_paired_coverage_contrasts.csv, group_interaction.csv, group_hybrid.csv, group_prediction.csv and group_performance_by_arm.csv. |
+| Appendix A | group_mixture, group_nonlinear, group_variance, group_bounds and group_fits tables. The projection inputs are cohort aggregates. |
+| Appendices B–D | Methods, original cells, paired fits, prediction and uncertainty, using table_cells_supp and group_all, group_contrasts, group_prediction, group_bootstrap and group_warnings. |
+| Appendix E | Script 08, including the shared-seed check. |
+| Appendix F | Scripts 03 and 03b for the earlier comparisons. Use group_peaks.csv and fig_group_peaks.pdf from scripts 09b–09e for the six simultaneous limits and the curves in this edition. |
+| Appendices G–I | Script 09 for resolution, 04 and 07 for rankings and the full grid, and 11 for provenance. |
+
+The six recorded-treatment procedures are TMLE and AIPW with fits A, B and C.
+Their maximum-coverage upper limits use a one-sided tail of 0.05/6 per procedure.
+Script 03 preserves the earlier two-method calculation with fit A for historical checks.
+The former coverage curve and the preliminary duplicate table are also retained for
+comparison. Use the measured training-copy rates in group_prediction.csv for the paper.
+
+The estimators start from the same Super Learner predictions. AIPW uses a propensity
+bounded to [0.025, 0.975] and its complement. For this binary outcome the tmle 2.1.1
+call supplies a lower bound of 0.025 separately for each arm. Script 09b bounds the
+consequences of changing only AIPW to use the latter convention. Script 09c checks
+the algebra on fixed examples. Neither step reruns a learner.
+
+## Earlier row-wise analyses and width diagnostics
+
+The original paired comparison and the coverage contrasts use the saved estimates and standard errors.
 In the original width files, coverage values are proportions. Tables and text express coverage differences in percentage points.
 
 | File | Comparison and unit |
 |---|---|
 | `display1_paired.csv` | Original out-of-fold minus in-sample comparison on the same datasets within each cell |
-| `display1_designs.csv` | Generated minus sampled treatment at full resolution, with independent simulation streams. The last row compares the two paired estimator differences across designs. |
+| `display1_designs.csv` | Generated minus recorded treatment at full resolution, with independent simulation streams. The last row compares the two paired estimator differences across designs. |
 | `display1_estimators.csv` | Out-of-fold TMLE minus AIPW within each design. The SD of the paired estimates uses the same finite pairs. |
 | `display1_widths.csv` | Full-resolution interval comparisons and the normal reference for coverage with an empirical SD. Differences are GT minus ST. |
-| `display1_areas.csv` | Mean interval length, mean intersection length and estimated uniform average coverage for the two sampled-treatment out-of-fold procedures |
+| `display1_areas.csv` | Mean interval length, mean intersection length and estimated uniform average coverage for the two recorded-treatment out-of-fold procedures |
 | `support_paired.csv` | In-sample TMLE minus AIPW within each resolution and design, with logistic TMLE coverage and its denominator alongside |
 
 Script 03 checks for overlapping seeds across the two full-resolution designs.
 For independent designs it adds the sample variances of the coverage scores divided by
 their respective sample sizes. For paired contrasts, scripts 03 and 09 use the sample SD
 of the within-dataset indicator differences divided by the square root of the pair count.
-For the post hoc width comparison, script 03b retains each estimate and substitutes
+For the original width comparison, script 03b retains each estimate and substitutes
 the empirical SD of the estimates within its design and procedure for the reported SE.
 The SD is shared across intervals. A binomial MCSE for independent indicators would
 ignore its estimation. We resample complete simulation records 20,000 times within
@@ -159,7 +183,7 @@ The estimated SD is a retrospective diagnostic. This step never refits a learner
 The normal reference uses the observed bias divided by the empirical SD.
 
 To average coverage uniformly across compatible targets, script 03b intersects
-each sampled-treatment interval with the identification interval in
+each recorded-treatment interval with the identification interval in
 `design/design_support.csv`, then divides the mean intersection length by the
 identification width. This estimate differs from the confidence bound for 21 discrete
 targets and from the simultaneous upper limits for the two maxima. Quantities in
@@ -168,7 +192,7 @@ both CSVs use the risk or proportion scale. Script 10 and the tables handle roun
 Script 10 reads mean standardized blood pressure below the 0.05 floor from
 `design/design_cohort.csv`, an aggregate produced by script 05.
 
-The two full-resolution, sampled-treatment out-of-fold rows of `coverage_curve_summary.csv`
+The two full-resolution, recorded-treatment out-of-fold rows of `coverage_curve_summary.csv`
 give the largest overlap count of the closed intervals and simultaneous upper limits for the
 two population maxima. Script 03 scans all lower endpoints. It uses a one-sided tail probability
 of 0.025 per method and checks the beta quantile against binomial inversion. The plotting grid
