@@ -94,6 +94,18 @@ R 4.5.1 in about 80 minutes, and the file records the R version and the number o
 in every row. `06` recomputes the estimators that have no random component; the super learner fits
 are not recomputed.
 
+### Seed overlap in the historical IPW check
+
+The follow-up used the saved schedule in 05b. At the 0.10 floor with additive outcomes,
+seeds 624000001 through 624000020 also occur in main-grid cell c06. Each run has
+distinct seeds internally. Report each run with its own MCSE. The two means are
+dependent, so the code omits independent-run tests. Script 08 checks the same-cell
+intersection for each floor and model. To give one descriptive estimate per seed it
+keeps the 3,992 finite follow-up results and excludes the 20 matching records from
+the 999 finite archived results. This gives 4,971 results and a bias of +0.423 risk
+percentage points. No combined SE is used. The older CSV column prefix new refers
+to the follow-up. This check is separate from the grouped comparison at floor 0.05.
+
 ## 3. Completed grouped comparison
 
 Run the ordinary build above. The [production guide](grouped/README.md) maps the files to the tables, figures, input checks and optional refitting. The earlier files in `experiment/` preserve the protocol and development runner. Use `grouped/` for the implementation that produced the reported results. The analysis uses aggregate records with no individual patient fields.

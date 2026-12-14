@@ -202,7 +202,10 @@ if (file.exists(chk_path)) {
   stopifnot(length(unique(fin$n_attempted)) == 1L, all(fin$n_datasets <= fin$n_attempted), all(big$n_datasets == big$n_attempted))
   t8 <- c("\\begin{tabular}{@{}llrrrrrr@{}}", "\\toprule",
           " & & & \\multicolumn{1}{c}{Very large} & \\multicolumn{4}{c}{Datasets of $n$ rows} \\\\", "\\cmidrule(l){5-8}",
-          "Outcome & Floor $\\delta$ & Limit & datasets & Archived & New & New $J$ & Coverage, new (\\%) \\\\", "\\midrule")
+          "Outcome & Floor $\\delta$ & Limit & datasets & Archived & Follow-up & Follow-up $J$ & Coverage, follow-up (\\%) \\\\", "\\midrule")
+  main_records <- rd(file.path(opt$`in`, "records_main.csv.gz"))
+  # Recreate the recorded follow-up seed ranges. Compare like cells and count a
+  # shared seed only once, retaining the follow-up because only its aggregate is saved.
   cmp <- list()
   for (oc in c("correct", "wrong")) {
     S <- tab[tab$outcome == oc & !is.na(tab$cell_id), ]
@@ -213,6 +216,15 @@ if (file.exists(chk_path)) {
       t8 <- c(t8, sprintf("%s & %s & %s & %s & %s & %s & %s & %s \\\\", if (i == 1L) c(correct = "Additive", wrong = "Nonlinear")[[oc]] else "",
                           floor_lab(S$floor[i]), pp3(S$limit_bias_ipw[i]), bm(b$mean_bias, b$mcse), bm(S$saved_bias_ipw[i], S$saved_mcse_bias_ipw[i]),
                           bm(f$mean_bias, f$mcse), f$n_datasets, pct(f$coverage)))
+      rec <- main_records[main_records$cell_id == S$cell_id[i], ]
+      overlap <- rec$seed_data %in% seq.int(f$seed_first, length.out = f$n_attempted)
+      valid <- is.finite(rec$est_ipw)
+      stopifnot(nrow(rec) == 1000L, !anyDuplicated(rec$seed_data), sum(valid) == S$saved_n_ipw[i])
+      risk_target <- S$truth[i]
+      stopifnot(abs(mean(rec$est_ipw[valid]) - risk_target - S$saved_bias_ipw[i]) < 1e-12)
+      keep <- valid & !overlap
+      n_unique <- sum(keep) + f$n_datasets
+      one_per_seed <- (sum(rec$est_ipw[keep] - risk_target) + f$n_datasets*f$mean_bias)/n_unique
       cmp[[length(cmp) + 1L]] <- data.frame(outcome = oc, floor = S$floor[i], limit_bias = S$limit_bias_ipw[i],
                                             large_m_bias = b$mean_bias, large_m_mcse = b$mcse, large_m_rows = b$rows_per_dataset, large_m_datasets = b$n_datasets,
                                             archived_bias = S$saved_bias_ipw[i], archived_mcse = S$saved_mcse_bias_ipw[i], archived_n = S$saved_n_ipw[i],
@@ -220,7 +232,8 @@ if (file.exists(chk_path)) {
                                             new_coverage = f$coverage, r_version = f$r_version,
                                             z_new_vs_limit = (f$mean_bias - S$limit_bias_ipw[i]) / f$mcse,
                                             z_large_m_vs_limit = (b$mean_bias - S$limit_bias_ipw[i]) / b$mcse,
-                                            z_archived_vs_new = (S$saved_bias_ipw[i] - f$mean_bias) / sqrt(S$saved_mcse_bias_ipw[i]^2 + f$mcse^2),
+                                            matching_seeds = sum(overlap), matching_finite_archived = sum(overlap & valid),
+                                            unique_seed_n = n_unique, unique_seed_bias = one_per_seed,
                                             stringsAsFactors = FALSE)
     }
     if (oc == "correct") t8 <- c(t8, "\\addlinespace")

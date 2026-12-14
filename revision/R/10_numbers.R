@@ -561,8 +561,6 @@ def("ipwCheckNewChiSqP", f(stats::pchisq(sum(IC$z_new_vs_limit^2), nrow(IC), low
 ica <- (IC$archived_bias - IC$limit_bias) / IC$archived_mcse
 def("ipwCheckArchChiSq", f(sum(ica^2), 1), ICF, "sum of ((archived_bias - limit_bias) / archived_mcse)^2 (10 cells)")
 def("ipwCheckArchChiSqP", f(stats::pchisq(sum(ica^2), nrow(IC), lower.tail = FALSE), 2), ICF, "upper tail probability, chi-squared 10 df")
-def("ipwCheckArchVsNewChiSq", f(sum(IC$z_archived_vs_new^2), 1), ICF, "sum of z_archived_vs_new^2 (10 cells)")
-def("ipwCheckArchVsNewChiSqP", f(stats::pchisq(sum(IC$z_archived_vs_new^2), nrow(IC), lower.tail = FALSE), 2), ICF, "upper tail probability, chi-squared 10 df")
 def("ipwCheckBigRows", sprintf("$10^{%d}$", round(log10(unique(IC$large_m_rows)))), ICF, "large_m_rows")
 stopifnot(abs(log10(unique(IC$large_m_rows)) - round(log10(unique(IC$large_m_rows)))) < 1e-12)
 def("ipwCheckBigReps", unique(IC$large_m_datasets), ICF, "large_m_datasets")
@@ -593,8 +591,13 @@ def("ipwCheckNewNonlinFiveMcse", pp(ic("wrong", 0.05, "new_mcse")), ICF, "nonlin
 def("ipwCheckNewAddTenS", spp(ic("correct", 0.10, "new_bias")), ICF, "additive, floor 0.10 new_bias")
 def("ipwCheckNewAddTenMcse", pp(ic("correct", 0.10, "new_mcse")), ICF, "additive, floor 0.10 new_mcse")
 def("ipwCheckNewAddTenZ", f(abs(ic("correct", 0.10, "z_new_vs_limit")), 1), ICF, "additive, floor 0.10 |z_new_vs_limit|")
-def("ipwCheckArchVsNewAddTenZ", f(abs(ic("correct", 0.10, "z_archived_vs_new")), 1), ICF, "additive, floor 0.10 |z_archived_vs_new|")
-def("ipwCheckArchVsNewMaxAbsZ", f(max(abs(IC$z_archived_vs_new)), 1), ICF, "largest |z_archived_vs_new|")
+# The c06 study-size check shares 20 data seeds with the archived run.
+stopifnot(sum(IC$matching_seeds) == 20, IC$matching_seeds[ic_add10] == 20,
+          IC$unique_seed_n[ic_add10] == 4971, round(100*IC$unique_seed_bias[ic_add10],3) == .423)
+def("ipwSharedSeeds", as.character(IC$matching_seeds[ic_add10]), ICF, "additive 0.10 matching_seeds")
+def("ipwUniqueN", as.character(IC$unique_seed_n[ic_add10]), ICF, "additive 0.10 unique_seed_n")
+def("ipwUniqueBias", f(100*IC$unique_seed_bias[ic_add10],3), ICF, "additive 0.10 unique_seed_bias times 100")
+def("ipwUniqueLimit", f(100*IC$limit_bias[ic_add10],3), ICF, "additive 0.10 limit_bias times 100")
 def("ipwCheckCovMin", pp(min(IC$new_coverage), 1), ICF, "smallest new_coverage")
 def("ipwCheckCovMax", pp(max(IC$new_coverage), 1), ICF, "largest new_coverage")
 def("ipwCheckCovNonlinTen", pp(ic("wrong", 0.10, "new_coverage"), 1), ICF, "nonlinear, floor 0.10 new_coverage")

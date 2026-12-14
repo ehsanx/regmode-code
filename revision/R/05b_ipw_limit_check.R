@@ -8,7 +8,7 @@
 #      (rows drawn, treated rows, events by arm), which carry the same likelihood and the same
 #      weighted sums as the rows themselves. The estimate should agree with the calculated limit
 #      up to Monte Carlo error of order sqrt(V / big_m).
-#   B. Study-size datasets (m = n), IPW only, `J` datasets per cell with new seeds. This gives the
+#   B. Study-size datasets (m = n), IPW only, `J` datasets per cell in a follow-up run. This gives the
 #      finite-sample bias with a smaller Monte Carlo error than the 1,000 archived datasets.
 #
 # The design without a floor is not simulated (its row in the paper is a calculation).
@@ -43,7 +43,7 @@ limit_of <- function(oc, d) clipd$limit_bias_ipw[clipd$outcome == oc & abs(clipd
 FLOORS <- c(0.01, 0.02, 0.05, 0.10, 0.20)
 cells <- expand.grid(floor = FLOORS, outcome = c("correct", "wrong"), stringsAsFactors = FALSE)
 cells$index <- seq_len(nrow(cells))
-SEED_BIG <- 610000000L; SEED_FIN <- 620000000L       # disjoint from the archived seed ranges
+SEED_BIG <- 610000000L; SEED_FIN <- 620000000L       # historical schedule, including 20 c06 seeds also used in the main grid (see 08)
 partial <- file.path(opt$out, "design_ipw_check.partial.csv")
 done <- if (file.exists(partial)) read.csv(partial, stringsAsFactors = FALSE) else NULL
 if (!is.null(done) && !all(done$n_datasets[done$check == "large_m"] == BIG_REPS & done$rows_per_dataset[done$check == "large_m"] == BIG_M))
