@@ -1,16 +1,12 @@
-# Reproduction files for the RHC plasmode study
+# Repeated patients, treatment assignment and confidence interval coverage for doubly robust estimators in plasmode simulations
 
-**Current paper** — M. Ehsan Karim, *Treatment assignment and confidence interval coverage in plasmode simulations for causal inference*.
+This edition accompanies the comparison of common row-wise and patient-grouped folds. From the repository root run
 
-Start with the [revision guide](revision/README.md). From the extracted directory, run
-`Rscript revision/build_all.R` to rebuild the numerical results, tables and figures in
-`revision/generated/` using base R and the supplied inputs. No patient file or remote
-access is needed for this step. See `build_info.csv` and `MANIFEST.csv` in that output
-directory for provenance. The Git archive records its commit in `REVISION.txt`.
+```sh
+Rscript --vanilla revision/build_all.R
+```
 
-The rebuild includes the post hoc interval-width comparison and bootstrap MCSEs
-from saved simulation records. The [analysis guide](revision/README.md) describes
-the resampling unit, seed, denominators and calculation of average coverage.
+The offline build uses the bundled simulation records and cohort summaries. R 4.5.1 is sufficient. See the [analysis guide](revision/README.md) and [grouped experiment](revision/grouped/README.md) for assumptions, diagnostic checks, optional refits and version details. Products go to `revision/generated/`. Use the supplied archive or the exact recorded commit for this edition. A checkout of a different branch may contain only earlier results.
 
 ## Earlier preprint and original engine
 

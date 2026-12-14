@@ -1,10 +1,8 @@
 # `revision/` — reproduction code for the coverage revision
 
-Companion to M. Ehsan Karim, *Treatment assignment and confidence interval coverage in plasmode simulations for causal inference*.
+Companion to M. Ehsan Karim, *Repeated patients, treatment assignment and confidence interval coverage for doubly robust estimators in plasmode simulations*.
 
-The supplied inputs rebuild the numerical results, tables of estimates and five data figures.
-The LaTeX sources provide Figure 1, Box 1, illustrative examples, design constants and the
-reader, estimator and experiment guides. The simulation engine in `engine/` is unchanged.
+The supplied inputs rebuild the two principal tables, the diagnostic figure, the numerical supplement and the values used in the text. The manuscript supplies the illustrative schematic, recommendations, definitions and captions. The original simulation engine is unchanged.
 
 There are three separate paths. Only the first is needed to reproduce the paper.
 
@@ -12,7 +10,7 @@ There are three separate paths. Only the first is needed to reproduce the paper.
 |---|---|---|
 | 1. Rebuild (one command) | base R; the files in `revision/inputs/` | tables, figures, numbers, manifest |
 | 2. Verification of the shipped inputs (optional) | the archived chunk files, or the cohort file | regenerates `revision/inputs/` and checks it against the archive and the engine |
-| 3. Patient-grouped fold experiment (separate from this analysis) | the cohort file; a cluster | the experiment specified in `experiment/PROTOCOL.md` |
+| 3. Audit or refit the grouped comparison | original ZIP for an archive audit or cohort and packages for refitting | [Production guide](grouped/README.md) |
 
 No file in this directory contains a patient-level record, a simulated dataset, a credential or
 a machine-specific path.
@@ -36,7 +34,8 @@ needed, and nothing is downloaded. The build takes less than two minutes. The st
 | `R/07_performance_all.R` | every estimator in every cell, with Monte Carlo standard errors: `performance_all.csv`, `failures*.csv`, `table_grid_supp.tex`, `table_cells_supp.tex`, `table_failures_supp.tex` |
 | `R/08_clipping.R` | propensity floor: `table_clipping*.tex`, `table_limits_supp.tex`, `table_ipwrow_supp.tex`, `table_ipwcheck_supp.tex`, `table_floorsweep_supp.tex`, `table_gbound_supp.tex`, `table_package_supp.tex`, `fig_clipping.pdf`, `clipping_table.csv`, `limits_vs_saved.csv`, `tmle_bounds.csv`, `ipw_check_comparison.csv` |
 | `R/09_support.R` | identification and covariate resolution; repeated patients: `table_support*.tex`, `table_duplicates_supp.tex`, `fig_support.pdf`, `support_table.csv`, `support_paired.csv`, `table_support_paired.tex` |
-| `R/10_numbers.R` | `numbers.tex` (one LaTeX macro per number quoted in the text) and `numbers.csv` (macro, value, source file, selector) |
+| `R/09b_grouped.R` through `09e_group_figure.R` | Paired comparisons, algebra checks, group_*.csv, group_*.tex, fig_grouped.pdf and fig_group_peaks.pdf |
+| `R/10_numbers.R` and `10b_group_numbers.R` | `numbers.tex` (one LaTeX macro per number quoted in the text) and `numbers.csv` (macro, value, source file, selector) |
 | `R/11_manifest.R` | `MANIFEST.csv` (SHA-256 and size of every input, code and output file; text files are hashed with CR LF read as LF, so the values do not depend on how git checked the files out), `build_info.csv`, `provenance.tex` |
 
 A number that cannot be derived from the inputs, or a statement in the text that the inputs no
@@ -95,21 +94,9 @@ R 4.5.1 in about 80 minutes, and the file records the R version and the number o
 in every row. `06` recomputes the estimators that have no random component; the super learner fits
 are not recomputed.
 
-## 3. Patient-grouped fold experiment (separate from this analysis)
+## 3. Completed grouped comparison
 
-`experiment/PROTOCOL.md` specifies the experiment; `experiment/grouped_fold_runner.R` runs one
-chunk of one design and `experiment/grouped_fold_summary.R` analyses a complete run. This version of the paper reports the original row-wise fits.
-The optional scripts below are separate from the numerical rebuild.
-
-```sh
-Rscript revision/experiment/grouped_fold_runner.R --cohort data/rhc.rds --design ST --chunk 1
-Rscript revision/experiment/grouped_fold_runner.R --cohort data/rhc.rds --design GT --chunk 1
-Rscript revision/experiment/grouped_fold_summary.R        # reports only when all 32 chunks are complete
-```
-
-`--smoke` (with `--first 1`) fits one dataset with a reduced learner library to check that the
-code runs and that the fold assertions hold. Its output is marked as a smoke run and the summary
-script will not report performance from it.
+Run the ordinary build above. The [production guide](grouped/README.md) maps the files to the tables, figures, input checks and optional refitting. The earlier files in `experiment/` preserve the protocol and development runner. Use `grouped/` for the implementation that produced the reported results. The analysis uses aggregate records with no individual patient fields.
 
 ## Conventions
 
@@ -133,7 +120,7 @@ script will not report performance from it.
 ## Interpreting and checking the new diagnostics
 
 The original paired comparison and the post hoc coverage contrasts use the saved estimates and standard errors.
-CSV values are proportions. Tables and text express coverage differences in percentage points.
+In the original width files, coverage values are proportions. Tables and text express coverage differences in percentage points.
 
 | File | Comparison and unit |
 |---|---|

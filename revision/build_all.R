@@ -28,6 +28,7 @@ steps <- c("02_verify_summaries.R",     # the shipped records reproduce the publ
            "07_performance_all.R",      # every estimator in every cell; failures
            "08_clipping.R",             # propensity floor
            "09_support.R",              # identification and covariate resolution; repeated patients
+           "09b_grouped.R",             # paired folds, diagnostics, checks and figures
            "10_numbers.R",              # every result quoted in the text
            "11_manifest.R")             # hashes, software, code revision
 qt <- function(x) shQuote(x, type = if (.Platform$OS.type == "windows") "cmd" else "sh")

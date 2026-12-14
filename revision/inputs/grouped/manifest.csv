@@ -1,0 +1,2 @@
+"code","release","platform","rng","arms","library","datasets_per_design","chunk_count","truths","outer","inner","penalty","GT_floor","bound","minimum_pp","seed_offsets"
+"a5f7e486a0b9f890e9c2a940b327a4852dacc932","d0dc8fa7f8405b48842e2c6bcc325fdb6a67746b1cea70ea4c397c9284c8d350","x86_64-pc-linux-gnu","Mersenne-Twister/Inversion/Rejection","A B C","SL.mean SL.glm SL.glmnet SL.earth SL.ranger tmle.SL.dbarts2",500,32,"0.13046340616482865",5,5,10,"0.050000000000000003","0.025000000000000001","10","A +500000 B +600000 C +700000"

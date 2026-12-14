@@ -62,7 +62,7 @@ inside <- function(f, dir) startsWith(file.path(rev_dir, f), paste0(dir, "/"))
 inputs  <- listing(in_dir, "input")
 code    <- rbind(listing(rev_dir, "code", "revision/",                 # scripts, protocol, README: not inputs, not products
                          keep = function(f) !inside(f, in_dir) & !inside(f, out_dir) &
-                           !grepl("^(generated|inputs|experiment/output)/", f)),
+                           f != "grouped/data/rhc.rds" & !grepl("^(generated|inputs|experiment/output|grouped/output|grouped/engine)/", f)),
                  listing(file.path(root, "engine"), "code", "engine/"),
                  listing(file.path(root, "data-raw"), "code", "data-raw/"),
                  listing(file.path(root, "output", "results"), "published summary", "output/results/",

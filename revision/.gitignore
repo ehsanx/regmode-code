@@ -2,3 +2,6 @@
 generated/
 experiment/output/
 inputs/design/*.partial.csv
+grouped/output/
+grouped/engine/
+grouped/data/rhc.rds

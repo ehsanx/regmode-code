@@ -104,10 +104,10 @@ plot(NA, xlim = c(0.6, nrow(tab) + 0.4), ylim = c(20, 100), xaxt = "n", bty = "l
 axis(1, at = x, labels = xl); abline(h = 95, lty = 2, col = "grey40")
 mtext("Covariate profiles in the design", side = 1, line = 2.3, cex = 0.95)
 ci <- function(xx, p, se, col) segments(xx, 100 * (p - 1.96 * se), xx, 100 * (p + 1.96 * se), col = col, lwd = 1.2)
-# Solid lines join the designs with propensity strata; the step to full resolution is dotted
+# Solid lines join the designs with propensity strata. Full resolution is a separate point
 # because no design was run between 45 strata and 5,735 unique profiles.
 nk <- sum(is.finite(tab$K)); seg <- function(xx, y, col) {
-  lines(xx[seq_len(nk)], y[seq_len(nk)], col = col); lines(xx[nk:length(xx)], y[nk:length(xx)], col = col, lty = 3) }
+  lines(xx[seq_len(nk)], y[seq_len(nk)], col = col) }
 seg(x + 0.1, 100 * tab$cov_tmle_sl_GT, "grey55"); ci(x + 0.1, tab$cov_tmle_sl_GT, tab$mcse_tmle_sl_GT, "grey35")
 points(x + 0.1, 100 * tab$cov_tmle_sl_GT, pch = 21, bg = "white", col = "grey20", cex = 1.2, lwd = 1.3)
 seg(x - 0.1, 100 * tab$cov_tmle_sl_ST, "black"); ci(x - 0.1, tab$cov_tmle_sl_ST, tab$mcse_tmle_sl_ST, "black")

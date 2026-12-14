@@ -1,0 +1,25 @@
+# Reproducing the grouped comparison
+
+The one-command rebuild in the [analysis guide](../README.md) uses no cohort file, downloads or learner fits. All commands here start at the repository root unless stated otherwise.
+
+## What was run
+
+The frozen study engine is identified in data/source.txt. SHA256SUMS identifies the original computing release, including cluster-specific and private inputs that are omitted here. Its SHA-256 is the release field in [manifest.csv](../inputs/grouped/manifest.csv). The scripts R/config.R, R/folds.R, R/engine_ids.R, R/summaries.R, R/00_common.R, worker.R and aggregate.R are the original production versions. The earlier experiment/ runner documents development. The dated protocol preceded the full comparison. It is retained as originally written, including its historical status.
+
+The experiment used 500 independent data seeds per assignment rule. All three fits used the same data within each seed. A replays the separate row-wise partitions of the original cross-fit archive. B uses a common row-wise partition and C uses common source-patient groups at every validation stage. Fold settings and the actual seeds are in R/config.R and R/folds.R. The replay comparison checks all 4,000 estimates and SEs against records_crossfit.csv.gz. Inspect versions.csv for the two package changes. Code for the earlier main grid and archived summaries is unchanged.
+
+## Inputs and outputs
+
+- inputs/grouped/records.csv.gz contains 3,000 rows, one per design, data seed and arm. All columns except elapsed time are retained. No patient-level records, predictions or fitted objects are included. The inputs directory also contains reference summary tables and a reduced chunk manifest without job IDs.
+- R/09b_grouped.R in the parent revision tree calls the production summaries on the supplied records and checks them against the archived outputs. Table 1 uses group_paired_coverage_contrasts and group_interaction. Changes are percentage points, grouped minus common row-wise, then recorded minus generated. Each contrast uses separate exact limits for gained and lost coverage with a within-contrast Bonferroni allocation.
+- Figure 2 uses group_prediction and group_performance_by_arm. In the latter, risks, empirical SD, RMSE, reported SEs and coverage are on the original scale. The figure multiplies risks and SEs by 100 and leaves ratios unscaled. Table 2 uses group_hybrid, where each two-letter column identifies the source of the estimate then the SE. Its coverage entries are proportions.
+- group_boot uses 4,000 paired resamples per comparison, ascending data seed, R seed 20261213, type-7 percentiles. group_peaks uses inclusive endpoints and a single family of six upper limits. group_bounds gives outer counts under a change only to the AIPW denominators. group_fits contains descriptive fluctuation regressions. R/09c_checks.R tests the algebra on finite arrays. Table and figure code lives in 09d and 09e. numbers.csv maps manuscript macros to their inputs.
+- inputs/projection/ holds only cohort-level deterministic calculations. To recompute them after preparing data/rhc.rds, run `Rscript --vanilla revision/grouped/project.R data/rhc.rds fresh-projections`. Compare the three tables numerically, allowing solver round-off. This calculation integrates over profiles and working models. It fits no adaptive learner.
+
+## Optional verification and refitting
+
+With the original complete ZIP, run `Rscript --vanilla revision/grouped/import.R path/to/archive.zip fresh-import`. The script checks the expected ZIP hash before deserializing, all 32 chunk hashes, released metadata and the exported records. Compare the resulting tables with inputs/grouped. This private ZIP is unnecessary for the ordinary rebuild.
+
+For a new full run use Linux and the versions in [versions.csv](../inputs/grouped/versions.csv). Prepare the source file with data-raw/prepare_rhc.R. Use a separate scratch directory to avoid mixing releases. Copy the grouped directory there, copy engine/{regular_plasmode.R,estimators.R,sl_nuisance.R} into its engine/ and the prepared file into data/rhc.rds. Compare the shipped sources against the corresponding SHA256SUMS entries with LF endings. The manifest identifies the original run even if a local RDS has different serialization. Record any local differences and regenerate a distinct manifest for a changed run.
+
+From that scratch directory set OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and MKL_NUM_THREADS to 1. Run `Rscript --vanilla worker.R smoke` once. With the same library, run `Rscript --vanilla worker.R full` for each task in a Slurm array 1–32 with SLURM_ARRAY_TASK_COUNT=32. Each task uses SLURM_CPUS_PER_TASK. Keep all output directories separate from old runs. Put the value 10 on the first line of output/threshold_pp for the original descriptive threshold, then run `Rscript --vanilla aggregate.R` once, only after all tasks succeed. Check output/results/STATUS.txt, versions, replay, discordances, denominators and diagnostics before interpretation. Refits may differ across platforms. No job submission is part of the ordinary build.
