@@ -4,9 +4,15 @@ The one-command rebuild in the [analysis guide](../README.md) uses no cohort fil
 
 ## What was run
 
-The frozen study engine is identified in data/source.txt. SHA256SUMS identifies the original computing release, including cluster-specific and private inputs that are omitted here. Its SHA-256 is the release field in [manifest.csv](../inputs/grouped/manifest.csv). The scripts R/config.R, R/folds.R, R/engine_ids.R, R/summaries.R, R/00_common.R, worker.R and aggregate.R are the original production versions. The earlier experiment/ runner documents development. The dated protocol preceded the full comparison. It is retained as originally written, including its historical status.
+The completed run used [worker.R](worker.R), [aggregate.R](aggregate.R) and the five R files under [R/](R/). The engine revision is in [data/source.txt](data/source.txt). The release field in [manifest.csv](../inputs/grouped/manifest.csv) is the SHA-256 of [SHA256SUMS](SHA256SUMS), the original list of production files. It includes private inputs and cluster files omitted from the reviewer archive.
 
-The experiment used 500 independent data seeds per assignment rule. All three fits used the same data within each seed. A replays the separate row-wise partitions of the original cross-fit archive. B uses a common row-wise partition and C uses common source-patient groups at every validation stage. Fold settings and the actual seeds are in R/config.R and R/folds.R. The replay comparison checks all 4,000 estimates and SEs against records_crossfit.csv.gz. The cluster moved from Rocky Linux 9.8 to 9.9. In inputs/grouped/versions.csv the two package changes were SuperLearner 2.0-40 to 2.0-42 and earth 5.3.5 to 5.3.6. Both runs used R 4.4.0, tmle 2.1.1 and nnls 1.6. Code for the earlier main grid and archived summaries is unchanged.
+The “Not run” line and example commands in the [original development notes](../experiment/PROTOCOL.md) describe an earlier stage. The notes and production scripts retain their original checksums. The archived STATUS.txt points to README_RUN.md, the cluster launch guide. Use the instructions below for this distribution.
+
+Each assignment rule has 500 independent data seeds. A, B and C use the same data for each seed. Fit A replays the separate row-wise partitions, with all 4,000 estimates and SEs checked against records_crossfit.csv.gz. Fit B uses common row-wise outer folds. For C, “at all levels” in STATUS.txt means the five outer cross-fitting folds, five inner Super Learner folds and ten lasso penalty folds. All copies of a patient stay together in each split. Learners still receive each training copy as a separate row. See [R/config.R](R/config.R) and [R/folds.R](R/folds.R).
+
+The original aggregation flagged whether the C minus B point estimate and its conservative lower limit each reached 10 percentage points, and whether both limits lay strictly inside ±5 points. The run used the 10-point setting recorded in the manifest. These flags describe the contrasts. All contrasts are reported regardless of the flags. The estimates and Monte Carlo limits are in [paired_coverage_contrasts.csv](../inputs/grouped/paired_coverage_contrasts.csv).
+
+The cluster moved from Rocky Linux 9.8 to 9.9. In inputs/grouped/versions.csv the two package changes were SuperLearner 2.0-40 to 2.0-42 and earth 5.3.5 to 5.3.6. Both runs used R 4.4.0, tmle 2.1.1 and nnls 1.6. Code for the earlier main grid and archived summaries is unchanged.
 
 ## Inputs and outputs
 

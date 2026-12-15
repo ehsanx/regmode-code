@@ -6,7 +6,7 @@ This edition accompanies the comparison of common row-wise and patient-grouped f
 Rscript --vanilla revision/build_all.R
 ```
 
-The offline build uses the bundled simulation records and cohort summaries. R 4.5.1 is sufficient. See the [analysis guide](revision/README.md) and [grouped experiment](revision/grouped/README.md) for assumptions, diagnostic checks, optional refits and version details. Products go to `revision/generated/`. Use the supplied archive or the exact recorded commit for this edition. A checkout of a different branch may contain only earlier results.
+The offline build uses the bundled simulation records and cohort summaries. R 4.5.1 is sufficient. See the [analysis guide](revision/README.md) and [grouped experiment](revision/grouped/README.md) for assumptions, diagnostic checks, optional refits and version details. Products go to `revision/generated/`. Use the supplied reviewer archive or check out the companion commit identified in the article on the `coverage-revision` branch. The main branch contains the earlier preprint code.
 
 ## Earlier preprint and original engine
 

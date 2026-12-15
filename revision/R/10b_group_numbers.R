@@ -118,6 +118,12 @@ def("gfTruthExact",sprintf("%.17f",TR$truth_recomputed[1]),"design/design_truths
 def("gfRefBias",spp(perf_get("c01","aipw","bias"),3),PA,"c01 in-sample parametric AIPW bias in pp")
 def("gfRefRatio",f(perf_get("c01","aipw","se_ratio"),3),PA,"c01 in-sample parametric AIPW RMS SE / SD")
 
+weights <- gread("lambda")
+def("gfBrierWeight", f(weights$brier, 3), "group_lambda.csv", "weight from Brier scores")
+def("gfReceivedWeight", f(weights$received, 3), "group_lambda.csv", "weight from received treatment probabilities")
+cal <- gread("calibration")
+def("gfReceivedB", f(one(cal$received[cal$label == "Observed B"], "observed B"), 8),
+    "group_calibration.csv", "Observed B, mean probability of treatment received")
 mix <- rd(opt$'in',"projection/mixture.csv")
 def("gfMix",f(mix$lambda[2],4),"projection/mixture.csv","mixture lambda, calibrated to B")
 for (method in c("tmle","aipw")) {
@@ -125,7 +131,7 @@ for (method in c("tmle","aipw")) {
   for (field in c("n","diff")) add_group(paste0("NoRank",toupper(substr(method,1,1)),field),
     "sensitivity",sub,sub$estimator==method & sub$design=="ST",field,1,if(field=="n") 0 else 1)
 }
-for (field in c("n_est","coverage")) {
+for (field in c("n_est","n_cov","coverage")) {
  def(paste0("gfLog",gsub("_","",field)),
      if(field=="coverage") pp(perf_get("c01","aipw",field),1) else perf_get("c01","aipw",field),
      PA,paste("c01 logistic AIPW",field))

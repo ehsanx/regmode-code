@@ -108,7 +108,9 @@ to the follow-up. This check is separate from the grouped comparison at floor 0.
 
 ## 3. Completed grouped comparison
 
-Run the ordinary build above. The [production guide](grouped/README.md) maps the files to the tables, figures, input checks and optional refitting. The earlier files in `experiment/` preserve the protocol and development runner. Use `grouped/` for the implementation that produced the reported results. The analysis uses aggregate records with no individual patient fields.
+Run the ordinary build above. The [production guide](grouped/README.md) maps the files to the tables, figures, input checks and optional refitting. The earlier files in `experiment/` document the development runner. Use `grouped/` for the implementation that produced the reported results. The analysis uses aggregate records with no individual patient fields.
+
+The number generator uses the full precision of the inputs for calculations. In statements that give hard limits, it rounds lower endpoints down and upper endpoints up, then checks that the printed numbers enclose the source values. Estimates and explicitly approximate descriptions use nearest rounding. The 21-target calculation uses the unrounded event limit and expresses both confidence bounds as percentages.
 
 ## Conventions
 

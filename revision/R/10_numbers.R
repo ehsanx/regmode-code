@@ -43,6 +43,25 @@ spp <- function(x, d = 2) sgn(100 * x, d)
 big <- function(n) gsub(",", "{,}", formatC(round(n), format = "d", big.mark = ","), fixed = TRUE)
 one <- function(x, what) { if (length(x) != 1L || is.na(x)) stop("not exactly one value for ", what, call. = FALSE); x }
 
+# A literal upper/lower bound must still enclose the source values after printing.
+# Work in the units of the text. Check the decimal string before adding TeX signs.
+bound <- function(x, digits, side = c("upper", "lower"), signed = FALSE) {
+  side <- match.arg(side)
+  stopifnot(length(x) > 0L, all(is.finite(x)))
+  scale <- 10^digits
+  upper <- side == "upper"
+  y <- if (upper) ceiling(max(x) * scale) else floor(min(x) * scale)
+  text <- formatC(y / scale, format = "f", digits = digits)
+  printed <- as.numeric(text)
+  stopifnot(if (upper) all(x <= printed) else all(x >= printed))
+  if (signed && printed > 0) paste0("+", text) else neg(text)
+}
+scientific <- function(x) {
+  if (x == 0) return("0")
+  z <- strsplit(sprintf("%.2e", x), "e", fixed = TRUE)[[1L]]
+  sprintf("$%s\\times 10^{%d}$", z[1L], as.integer(z[2L]))
+}
+
 vals <- character(); src <- list()
 def <- function(name, value, file, selector) {
   if (name %in% names(vals)) stop("macro defined twice: ", name, call. = FALSE)
@@ -93,7 +112,7 @@ def("truthEtaHalfAdd", f(tr_get("c13", "truth_recomputed"), 4), "design/design_t
 def("truthEtaHalfNonlin", f(tr_get("c14", "truth_recomputed"), 4), "design/design_truths.csv", "c14 truth_recomputed")
 def("truthEtaHighAdd", f(tr_get("c15", "truth_recomputed"), 4), "design/design_truths.csv", "c15 truth_recomputed")
 def("truthEtaHighNonlin", f(tr_get("c16", "truth_recomputed"), 4), "design/design_truths.csv", "c16 truth_recomputed")
-def("truthMaxAbsDiff", formatC(max(TR$abs_diff), format = "e", digits = 1), "design/design_truths.csv", "max abs_diff, 27 cells")
+def("truthMaxAbsDiff", scientific(max(TR$abs_diff)), "design/design_truths.csv", "max abs_diff, 27 cells")
 stopifnot(max(TR$abs_diff) < 1e-15)
 def("eventRateSource", f(tr_get("c01", "event_rate_source_treatment"), 4), "design/design_truths.csv", "c01 event_rate_source_treatment")
 def("eventRateSourceNonlin", f(tr_get("c02", "event_rate_source_treatment"), 4), "design/design_truths.csv", "c02 event_rate_source_treatment")
@@ -172,7 +191,7 @@ def("covGtKMax", pp(max(SUP$cov_tmle_sl_GT), 1), "support_table.csv", "max cov_t
 # ---- Display 1: out-of-fold comparison (Section 5.1) ---------------------------------------------------
 ncf <- unique(D1$n_attempt); stopifnot(length(ncf) == 1L)
 def("nCf", ncf, DP, "n_attempt (all cells)")
-def("mcseCovHalf", f(100 * sqrt(0.25 / ncf), 1), DP, "sqrt(0.25 / n_attempt), the largest MCSE of a coverage")
+def("mcseCovHalf", bound(100 * sqrt(0.25 / ncf), 2), DP, "sqrt(0.25 / n_attempt), the largest MCSE of a coverage")
 whole <- function(x) { stopifnot(abs(x - round(x)) < 1e-6); round(x) }
 for (z in list(c("cf_ST_fine", "St"), c("cf_GT05_fine", "Gt"))) {
   cell <- z[1]; tag <- z[2]
@@ -210,6 +229,23 @@ def("covKsixMax", f(max(k6), 1), DP, "cf_ST_k006: max coverage over the four sup
 shared <- VER[VER$check == "shared_seeds_c01_vs_cf_ST_fine", ]
 stopifnot(nrow(shared) > 0, all(shared$n_one_missing == 0), max(shared$max_abs_diff) == 0)
 def("nSharedDatasets", unique(shared$n_compared), "design/verification_regeneration.csv", "shared_seeds_c01_vs_cf_ST_fine n_compared")
+# These two cells share a generator. Match both seeds, then check saved fits.
+cell_one <- recM[recM$cell_id == "c01", ]
+cell_cf <- recC[recC$cell_id == "cf_ST_fine", ]
+keys <- c("seed_data", "seed_fit")
+common <- merge(cell_one, cell_cf, by = keys, suffixes = c("_main", "_cf"))
+stopifnot(!anyDuplicated(cell_one[keys]), !anyDuplicated(cell_cf[keys]),
+          nrow(common) == unique(shared$n_compared), length(unique(common$chunk_cf)) == 16,
+          all(table(common$chunk_cf) == 20), all(common$rep_cf <= 20))
+for (field in c("est_tmle_sl", "se_tmle_sl", "est_aipw_sl", "se_aipw_sl")) {
+  stopifnot(identical(common[[paste0(field, "_main")]], common[[paste0(field, "_cf")]]))
+}
+def("nSharedAipw", sum(is.finite(common$est_aipw) & is.finite(common$se_aipw)),
+    "records_main.csv.gz + records_crossfit.csv.gz", "finite logistic AIPW intervals in c01 shared with cf_ST_fine")
+single <- DSUP[DSUP$outcome == "correct" & DSUP$K == 45, ]
+stopifnot(nrow(single) == 1L, single$n_single_treatment_profiles == 1, single$treated_only_mass == 0)
+def("nSingleControls", round(single$control_only_mass * coh_get("n")),
+    "design/design_support.csv", "K = 45, additive, control_only_mass times cohort size")
 def("meanSeStTmleOof", pp(d1_get("cf_ST_fine", "tmle_cf", "mean_se")), DP, "cf_ST_fine tmle_cf mean_se")
 def("meanSeStTmleIns", pp(d1_get("cf_ST_fine", "tmle_sl", "mean_se")), DP, "cf_ST_fine tmle_sl mean_se")
 
@@ -289,17 +325,19 @@ def("curveMaxGtAipwOof", pp(cv_get("cf_GT05_fine", "aipw_cf", "max_coverage"), 1
 # Corollary 1 with M = 20 when a longer interval has probability eps: (1 + 20 eps) / 21, with eps the
 # exact one-sided 95% upper confidence limit for zero events in nCf datasets
 stopifnot(cv_get("cf_ST_fine", "tmle_cf", "share_longer_than_0p05") == 0, cv_get("cf_ST_fine", "aipw_cf", "share_longer_than_0p05") == 0)
+fit_a <- recC[recC$cell_id == "cf_ST_fine", ]
+stopifnot(nrow(fit_a) == ncf, all(2 * 1.96 * pmax(fit_a$se_aipw_cf, fit_a$se_tmle_cf) < 0.05))
 eps_len <- 1 - 0.05^(1 / ncf)
-def("epsLenUpper", f(eps_len, 3), CS, "1 - 0.05^(1/n): upper 95% limit for P(length >= 0.05) given 0 of n")
-def("avgCovRobust", f((1 + 20 * eps_len) / 21, 3), CS, "(1 + 20 eps) / 21 with eps = epsLenUpper")
+def("epsLenUpper", pp(eps_len, 2), CS, "one-sided 95% upper limit for either length >= 0.05, 100 * (1 - 0.05^(1/n)), %")
+def("avgCovRobust", pp((1 + 20 * eps_len) / 21, 2), CS, "upper confidence bound across 21 targets, 100 * (1 + 20 * unrounded event limit) / 21, %")
 
 # ---- Display 2: rankings (Section 5.2) -----------------------------------------------------------------
 D2CELLS <- c("c01", "c02", "c05", "c10"); D2KEYS <- c("unadj", "gcomp", "ipw", "aipw", "tmle_glm", "aipw_sl", "tmle_sl")
 d2 <- P[P$cell_id %in% D2CELLS & P$key %in% D2KEYS, ]; stopifnot(nrow(d2) == 28L)
 def("nMinDisplayTwo", min(d2$n_est), PA, "min n_est over the 28 entries of Display 2")
 st_tmle <- d2$cell_id %in% c("c01", "c02") & d2$key == "tmle_sl"
-def("mcseRmseMax", pp(max(d2$mcse_rmse[!st_tmle])), PA, "max mcse_rmse, Display 2 entries except TMLE-SL under sampled treatment")
-def("mcseRmseStTmle", pp(max(d2$mcse_rmse[st_tmle])), PA, "max mcse_rmse, TMLE-SL in c01 and c02")
+def("mcseRmseMax", bound(100 * d2$mcse_rmse[!st_tmle], 2), PA, "max mcse_rmse, Display 2 entries except TMLE-SL under sampled treatment")
+def("mcseRmseStTmle", bound(100 * d2$mcse_rmse[st_tmle], 3), PA, "max mcse_rmse, TMLE-SL in c01 and c02")
 tags <- c(c01 = "StAdd", c02 = "StNonlin", c05 = "GtAdd", c10 = "GtNonlin")
 knm <- c(unadj = "Unadj", gcomp = "Gcomp", ipw = "Ipw", aipw = "Aipw", tmle_glm = "TmleGlm", aipw_sl = "AipwSl", tmle_sl = "TmleSl")
 for (cell in D2CELLS) for (k in D2KEYS) {
@@ -411,15 +449,15 @@ stopifnot(perf_get("c05", "ipw", "emp_sd") > perf_get("c03", "ipw", "emp_sd"),
 def("psDesignCols", coh_get("propensity_design_columns"), "design/design_cohort.csv", "propensity_design_columns")
 stopifnot(coh_get("propensity_design_rank") == coh_get("propensity_design_columns"),
           all(CL$unmoved_design_rank == coh_get("propensity_design_columns")))
-def("ratioUnmovedMinFive", f(cl_get("correct", 0.05, "ratio1_min_unmoved"), 2), "clipping_table.csv", "floor 0.05 ratio1_min_unmoved")
-def("ratioUnmovedMaxFive", f(cl_get("correct", 0.05, "ratio1_max_unmoved"), 2), "clipping_table.csv", "floor 0.05 ratio1_max_unmoved")
+def("ratioUnmovedMinFive", bound(cl_get("correct", 0.05, "ratio1_min_unmoved"), 3, "lower"), "clipping_table.csv", "floor 0.05 ratio1_min_unmoved")
+def("ratioUnmovedMaxFive", bound(cl_get("correct", 0.05, "ratio1_max_unmoved"), 3), "clipping_table.csv", "floor 0.05 ratio1_max_unmoved")
 def("nWorkAtBoundFive", cl_get("correct", 0.05, "n_working_ps_at_analyst_bounds"), "clipping_table.csv", "floor 0.05 n_working_ps_at_analyst_bounds")
 def("nWorkAtBoundTen", cl_get("correct", 0.10, "n_working_ps_at_analyst_bounds"), "clipping_table.csv", "floor 0.10 n_working_ps_at_analyst_bounds")
 stopifnot(cl_get("correct", 0.20, "n_working_ps_at_analyst_bounds") == 0,
           cl_get("correct", 0.05, "n_working_ps_at_analyst_bounds") > 0, cl_get("correct", 0.10, "n_working_ps_at_analyst_bounds") > 0)
 def("workErrMeanOne", f(cl_get("correct", 0.01, "working_ps_mean_abs_error"), 5), "clipping_table.csv", "floor 0.01 working_ps_mean_abs_error")
 def("workErrMeanTwenty", f(cl_get("correct", 0.20, "working_ps_mean_abs_error"), 3), "clipping_table.csv", "floor 0.20 working_ps_mean_abs_error")
-def("workErrMaxOne", f(cl_get("correct", 0.01, "working_ps_max_abs_error"), 4), "clipping_table.csv", "floor 0.01 working_ps_max_abs_error")
+def("workErrMaxOne", bound(cl_get("correct", 0.01, "working_ps_max_abs_error"), 5), "clipping_table.csv", "floor 0.01 working_ps_max_abs_error")
 stopifnot(all(CL$working_ps_mean_abs_error[CL$floor > 0] > 0),
           cl_get("correct", 0.01, "n_working_ps_at_analyst_bounds") == cl_get("correct", 0.01, "n_below_floor"),
           abs(cl_get("correct", 0.01, "ratio1_mean_below_floor") - 1) < 1e-9)
@@ -432,7 +470,7 @@ for (oc in c("correct", "wrong")) {
 stopifnot(mean(CL$rows_touched[abs(CL$floor - 0.20) < 1e-9]) > 1 / 3)
 # share of the untreated arm in the error of the IPW limit, at the floors where the limit is not negligible
 arm_share <- with(CL[CL$floor >= 0.05, ], abs(ipw_arm0_error) / abs(ipw_arm1_error))
-def("ipwArmZeroShareMaxPct", f(100 * max(arm_share), 0), "clipping_table.csv", "max |ipw_arm0_error| / |ipw_arm1_error| over floors 0.05-0.20, both outcome models")
+def("ipwArmZeroShareMaxPct", f(100 * max(arm_share), 0), "clipping_table.csv", "approximate max |ipw_arm0_error| / |ipw_arm1_error| over floors 0.05-0.20, both outcome models")
 stopifnot(max(arm_share) < 0.25)
 def("ipwLimitAddTenS", spp(cl_get("correct", 0.10, "limit_bias_ipw")), "clipping_table.csv", "additive, floor 0.10 limit_bias_ipw")
 def("ipwSimAddTenS", spp(cl_get("correct", 0.10, "saved_bias_ipw")), "clipping_table.csv", "additive, floor 0.10 saved_bias_ipw (cell c06)")
@@ -475,7 +513,7 @@ def("vDropTwentyPct", f(100 * (1 - cl_get("correct", 0.20, "efficiency_bound_V")
 def("essNone", f(cl_get("correct", 0, "expected_ess_fraction"), 2), CLF, "no floor expected_ess_fraction")
 def("essTwenty", f(cl_get("correct", 0.20, "expected_ess_fraction"), 2), CLF, "floor 0.20 expected_ess_fraction")
 def("ratioMinNone", f(cl_get("correct", 0, "ratio1_min"), 2), CLF, "no floor ratio1_min")
-def("ratioZeroMax", f(max(CL$ratio0_max), 1), CLF, "largest ratio0_max over floors")
+def("ratioZeroMax", bound(CL$ratio0_max, 1), CLF, "largest ratio0_max over floors")
 for (z in list(c(0.10, "Ten"), c(0.20, "Twenty"))) {
   fl <- as.numeric(z[1])
   def(paste0("workPsMeanBelow", z[2]), f(cl_get("correct", fl, "working_ps_mean_below_floor"), 3), CLF, paste("floor", fl, "working_ps_mean_below_floor"))
@@ -499,7 +537,7 @@ sweep_add <- sprintf("c%02d", 3:7); sweep_non <- sprintf("c%02d", 8:12)
 stopifnot(all(CELLS$mech[CELLS$cell_id %in% c(sweep_add, sweep_non)] == "GT"),
           all(CELLS$outcome[CELLS$cell_id %in% sweep_add] == "correct"), all(CELLS$outcome[CELLS$cell_id %in% sweep_non] == "wrong"))
 sw <- P[P$cell_id %in% c(sweep_add, sweep_non) & P$key %in% c("unadj", "gcomp", "ipw", "aipw", "tmle_glm", "aipw_sl", "tmle_sl"), ]
-def("mcseCovSweepMax", f(ceiling(1000 * max(sw$mcse_cov[sw$coverage > 0.85])) / 10, 1), PA, "floor sweep: largest mcse_cov among coverages above 85% (rounded up)")
+def("mcseCovSweepMax", bound(100 * sw$mcse_cov[sw$coverage > 0.85], 1), PA, "floor sweep: largest mcse_cov among coverages above 85% (rounded up)")
 la <- sw$coverage[sw$cell_id %in% sweep_add & sw$key %in% c("gcomp", "ipw", "aipw", "tmle_glm")]
 def("covSweepAddLogisticMin", pp(min(la), 1), PA, "c03-c07, logistic-nuisance estimators: smallest coverage")
 def("covSweepAddLogisticMax", pp(max(la), 1), PA, "c03-c07, logistic-nuisance estimators: largest coverage")
@@ -513,17 +551,23 @@ def("covTmleGlmNonlinMin", pp(min(tn), 1), PA, "c08-c12 tmle_glm: smallest cover
 def("covTmleGlmNonlinMax", pp(max(tn), 1), PA, "c08-c12 tmle_glm: largest coverage")
 gbk <- c("tmle_sl_gb01", "tmle_sl", "tmle_sl_gb10")
 gb <- P[P$cell_id %in% c(sweep_add, sweep_non) & P$key %in% gbk, ]
-gbr <- tapply(gb$coverage, gb$cell_id, function(v) diff(range(v)))
+# Each count is out of 1,000. Subtract the integer counts before scaling.
+stopifnot(all(gb$n_cov == 1000L), all(table(gb$cell_id, gb$key) == 1L))
+gb_hits <- gb$n_cov - gb$miss_below - gb$miss_above
+gbr <- tapply(gb_hits, gb$cell_id, function(v) diff(range(v))) / 1000
+study_hits <- setNames(gb_hits[gb$key == "tmle_sl"], gb$cell_id[gb$key == "tmle_sl"])
+from_study <- abs(gb_hits - study_hits[gb$cell_id]) / 1000
+def("gboundGtFromStudy", pp(max(from_study), 1), PA, "c03-c12: largest absolute change from the study bound of 0.025")
 def("gboundGtMaxChange", pp(max(gbr), 1), PA, "c03-c12: largest range of coverage over the three TMLE bounds")
 stopifnot(identical(sort(names(gbr)[gbr > 0.02]), c("c05", "c06", "c10")))                   # the cells named in Appendix E
 g10 <- vapply(c("c05", "c06", "c10"), function(cc) perf_get(cc, "tmle_sl_gb10", "se_ratio"), 0)
-def("ratioGtBoundTenMin", f(min(g10), 2), PA, "c05, c06, c10 tmle_sl_gb10: smallest se_ratio")
-def("ratioGtBoundTenMax", f(max(g10), 2), PA, "c05, c06, c10 tmle_sl_gb10: largest se_ratio")
+def("ratioGtBoundTenMin", bound(g10, 2, "lower"), PA, "c05, c06, c10 tmle_sl_gb10: smallest se_ratio")
+def("ratioGtBoundTenMax", bound(g10, 2), PA, "c05, c06, c10 tmle_sl_gb10: largest se_ratio")
 for (k in list(c("tmle_sl_gb01", "BoundOne"), c("tmle_sl", "BoundDefault"), c("tmle_sl_gb10", "BoundTen")))
   def(paste0("sdTmleSt", k[2]), pp(perf_get("c01", k[1], "emp_sd")), PA, paste("c01", k[1], "emp_sd"))
 rs <- vapply(gbk, function(k) perf_get("c01", k, "rms_se"), 0)
-def("rmsSeTmleStBoundMin", pp(min(rs)), PA, "c01, three TMLE bounds: smallest rms_se")
-def("rmsSeTmleStBoundMax", pp(max(rs)), PA, "c01, three TMLE bounds: largest rms_se")
+def("rmsSeTmleStBoundMin", bound(100 * rs, 3, "lower"), PA, "c01, three TMLE bounds: smallest rms_se")
+def("rmsSeTmleStBoundMax", bound(100 * rs, 3), PA, "c01, three TMLE bounds: largest rms_se")
 def("pkgShiftAddMax", f(ceiling(1000 * 100 * max(abs(PKG$truth_package_convention - PKG$truth_study_engine)[PKG$outcome == "correct"])) / 1000, 3),
     "design/design_package_convention.csv", "additive: largest |package - study-engine truth| over floors, pp (rounded up)")
 
@@ -551,8 +595,8 @@ num_word <- function(k, cap = FALSE) {                                    # 0..1
   if (cap) paste0(toupper(substring(w, 1, 1)), substring(w, 2)) else w
 }
 def("ipwCheckNewNBelowWord", num_word(sum(icd < 0), cap = TRUE), ICF, "number of cells with new_bias < limit_bias, as a capitalised word")
-def("ipwCheckNewDiffMin", spp(min(icd), 3), ICF, "smallest new_bias - limit_bias, pp")
-def("ipwCheckNewDiffMax", spp(max(icd), 3), ICF, "largest new_bias - limit_bias, pp")
+def("ipwCheckNewDiffMin", bound(100 * icd, 3, "lower", signed = TRUE), ICF, "smallest new_bias - limit_bias, pp")
+def("ipwCheckNewDiffMax", bound(100 * icd, 3, "upper", signed = TRUE), ICF, "largest new_bias - limit_bias, pp")
 def("ipwCheckNewDiffMean", spp(mean(icd), 3), ICF, "mean of new_bias - limit_bias over the ten cells, pp")
 def("ipwCheckNewDiffMeanSe", f(100 * sqrt(sum(IC$new_mcse^2)) / nrow(IC), 3), ICF, "standard error of that mean (cells independent), pp")
 def("ipwCheckNewPooledZ", f(abs(sum(icd) / sqrt(sum(IC$new_mcse^2))), 1), ICF, "|sum(new_bias - limit_bias)| / sqrt(sum(new_mcse^2))")
@@ -565,7 +609,7 @@ def("ipwCheckBigRows", sprintf("$10^{%d}$", round(log10(unique(IC$large_m_rows))
 stopifnot(abs(log10(unique(IC$large_m_rows)) - round(log10(unique(IC$large_m_rows)))) < 1e-12)
 def("ipwCheckBigReps", unique(IC$large_m_datasets), ICF, "large_m_datasets")
 def("ipwCheckBigRepsWord", num_word(unique(IC$large_m_datasets)), ICF, "large_m_datasets, as a word")
-def("ipwCheckBigMaxAbsDiff", f(ceiling(1000 * 100 * max(abs(IC$large_m_bias - IC$limit_bias))) / 1000, 3), ICF,
+def("ipwCheckBigMaxAbsDiff", bound(100 * abs(IC$large_m_bias - IC$limit_bias), 3), ICF,
     "largest |very-large-dataset bias - limit|, pp (rounded up)")
 def("ipwCheckBigMaxAbsZ", f(max(abs(IC$z_large_m_vs_limit)), 1), ICF, "largest |z_large_m_vs_limit|")
 def("ipwCheckNewMaxAbsZ", f(max(abs(IC$z_new_vs_limit)), 1), ICF, "largest |z_new_vs_limit|")
@@ -594,6 +638,18 @@ def("ipwCheckNewAddTenZ", f(abs(ic("correct", 0.10, "z_new_vs_limit")), 1), ICF,
 # The c06 study-size check shares 20 data seeds with the archived run.
 stopifnot(sum(IC$matching_seeds) == 20, IC$matching_seeds[ic_add10] == 20,
           IC$unique_seed_n[ic_add10] == 4971, round(100*IC$unique_seed_bias[ic_add10],4) == .423)
+# Follow-up identifiers are a contiguous sequence. Intersect with the original c06 data seeds.
+follow <- rd(des, "design_ipw_check.csv")
+follow <- subset(follow, check == "study_size" & outcome == "correct" & abs(floor - 0.10) < 1e-9)
+stopifnot(nrow(follow) == 1L)
+both <- intersect(recM$seed_data[recM$cell_id == "c06"], seq.int(follow$seed_first, length.out = follow$n_attempted))
+stopifnot(length(both) == IC$matching_seeds[ic_add10], all(diff(sort(both)) == 1L),
+          IC$matching_finite_archived[ic_add10] == length(both))
+seed_files <- "records_main.csv.gz + design/design_ipw_check.csv"
+def("ipwFirstShared", sprintf("%.0f", min(both)), seed_files, "first shared additive 0.10 seed")
+def("ipwLastShared", sprintf("%.0f", max(both)), seed_files, "last shared additive 0.10 seed")
+def("ipwFollowN", big(IC$new_n[ic_add10]), ICF, "additive 0.10 new_n")
+def("ipwArchiveN", big(IC$archived_n[ic_add10]), ICF, "additive 0.10 archived_n")
 def("ipwSharedSeeds", as.character(IC$matching_seeds[ic_add10]), ICF, "additive 0.10 matching_seeds")
 def("ipwUniqueN", as.character(IC$unique_seed_n[ic_add10]), ICF, "additive 0.10 unique_seed_n")
 def("ipwUniqueBias", f(100*IC$unique_seed_bias[ic_add10],4), ICF, "additive 0.10 unique_seed_bias times 100")
@@ -661,13 +717,13 @@ reg <- VER[VER$check == "regenerated_from_seed", ]
 stopifnot(all(reg$n_one_missing == 0), max(reg$max_abs_diff) < 1e-8)
 def("regenNCells", length(unique(reg$cell_id)), "design/verification_regeneration.csv", "cells regenerated from seeds")
 def("regenNDatasets", unique(reg$n_compared), "design/verification_regeneration.csv", "datasets per cell")
-def("regenMaxDiffEst", formatC(max(reg$max_abs_diff[reg$quantity %in% c("est", "se")]), format = "e", digits = 1),
+def("regenMaxDiffEst", scientific(max(reg$max_abs_diff[reg$quantity %in% c("est", "se")])),
     "design/verification_regeneration.csv", "max abs difference, estimates and standard errors")
 vs <- rd(opt$out, "verification_summaries.csv")
 stopifnot(all(vs$pass), all(vs$rows_matched == vs$rows_canonical))
 def("nSummaryRowsVerified", sum(tapply(vs$rows_matched, vs$summary, max)), "verification_summaries.csv",
     "canonical summary rows reproduced (sum over summary files)")
-def("summaryMaxAbsDiff", formatC(max(vs$max_abs_diff), format = "e", digits = 1), "verification_summaries.csv", "max abs difference over metrics")
+def("summaryMaxAbsDiff", scientific(max(vs$max_abs_diff)), "verification_summaries.csv", "max abs difference over metrics")
 
 # ---- results quoted in Appendix D, E, F, G and in the discussion ---------------------------------------------------
 sb <- P[P$key == "subclass", ]
@@ -683,11 +739,12 @@ for (oc in c("correct", "wrong")) {
 }
 def("ratioStAddAipw", f(perf_get("c01", "aipw", "se_ratio"), 2), PA, "c01 aipw se_ratio")
 lmc <- LIM$saved_mcse[is.finite(LIM$z)]
-def("limitsMcseMin", pp(min(lmc)), "limits_vs_saved.csv", "smallest saved_mcse among the compared rows")
-def("limitsMcseMax", pp(max(lmc)), "limits_vs_saved.csv", "largest saved_mcse among the compared rows")
-def("clipMcseMin", pp(min(CL$saved_mcse_bias_ipw, na.rm = TRUE)), "clipping_table.csv", "smallest saved_mcse_bias_ipw")
-def("clipMcseMax", pp(max(CL$saved_mcse_bias_ipw, na.rm = TRUE)), "clipping_table.csv", "largest saved_mcse_bias_ipw")
-def("maxFailPerCellPct", f(100 * max((FAIL$n_attempt - FAIL$n_est) / FAIL$n_attempt), 1), "failures.csv", "largest share of missing estimates in a row, %")
+def("limitsMcseMin", bound(100 * lmc, 3, "lower"), "limits_vs_saved.csv", "smallest saved_mcse among the compared rows")
+def("limitsMcseMax", bound(100 * lmc, 3), "limits_vs_saved.csv", "largest saved_mcse among the compared rows")
+clip_mcse_pp <- 100 * CL$saved_mcse_bias_ipw[is.finite(CL$saved_mcse_bias_ipw)]
+def("clipMcseMin", bound(clip_mcse_pp, 3, "lower"), "clipping_table.csv", "smallest saved_mcse_bias_ipw")
+def("clipMcseMax", bound(clip_mcse_pp, 3), "clipping_table.csv", "largest saved_mcse_bias_ipw")
+def("maxFailPerCellPct", bound(100 * (FAIL$n_attempt - FAIL$n_est) / FAIL$n_attempt, 1), "failures.csv", "largest share of missing estimates in a row, %")
 def("nOofOnlyTmle", d1p_get("cf_ST_fine", "TMLE", "covered_out_of_fold_only"), "display1_paired.csv", "cf_ST_fine TMLE covered_out_of_fold_only")
 def("nInsOnlyTmle", d1p_get("cf_ST_fine", "TMLE", "covered_in_sample_only"), "display1_paired.csv", "cf_ST_fine TMLE covered_in_sample_only")
 ctl <- D1$se_ratio[D1$cell_id %in% c("cf_GT05_fine", "cf_ST_k006")]
